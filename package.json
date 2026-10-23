@@ -1,0 +1,23 @@
+{
+  "name": "bid-takeoff-assistant",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Extracts sheet metal takeoff line items from bid specs and drawings, routes them through estimator review, and posts approved takeoffs to accounting.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @bta/shared && npm run build -w @bta/api && npm run build -w @bta/sage-mock && npm run build -w @bta/web",
+    "build:shared": "npm run build -w @bta/shared",
+    "dev:api": "npm run dev -w @bta/api",
+    "dev:mock": "npm run dev -w @bta/sage-mock",
+    "dev:web": "npm run dev -w @bta/web",
+    "test": "npm run build:shared && npm run test -w @bta/api && npm run test -w @bta/sage-mock",
+    "eval": "npm run build:shared && npm run eval -w @bta/api",
+    "typecheck": "npm run build:shared && npm run typecheck -w @bta/api && npm run typecheck -w @bta/sage-mock && npm run typecheck -w @bta/web"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

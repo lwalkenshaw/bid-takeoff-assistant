@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "name": "Roof panels spec (clean vector PDF)",
+      "golden": 5,
+      "predicted": 6,
+      "rejectedBySchema": 1,
+      "truePositives": 5,
+      "falseAlarms": 0,
+      "caughtErrors": 1,
+      "silentErrors": 0,
+      "missed": [],
+      "fieldAccuracy": 1,
+      "details": [
+        {
+          "item": "R-1 Standing seam roof panels, 2 in. seam (12450 SF)",
+          "verdict": "correct",
+          "flags": []
+        },
+        {
+          "item": "R-2 Panel ridge cap (310 LF)",
+          "verdict": "correct",
+          "flags": []
+        },
+        {
+          "item": "R-3 Eave trim with continuous cleat (640 LF)",
+          "verdict": "correct",
+          "flags": []
+        },
+        {
+          "item": "F-1 Parapet counterflashing, 16 oz (420 LF)",
+          "verdict": "correct",
+          "flags": []
+        },
+        {
+          "item": "ALT-2 Pad-style snow guards (Alternate No. 2) (85 EA)",
+          "verdict": "correct",
+          "flags": [
+            "ALTERNATE"
+          ]
+        },
+        {
+          "item": "? Box gutter, 6 in., with downspouts (280 LF)",
+          "verdict": "WRONG, caught by guardrails",
+          "flags": [
+            "UNGROUNDED"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wall panels spec (bad scan, image only)",
+      "golden": 4,
+      "predicted": 3,
+      "rejectedBySchema": 0,
+      "truePositives": 2,
+      "falseAlarms": 0,
+      "caughtErrors": 1,
+      "silentErrors": 0,
+      "missed": [
+        "W-3 Panel corner trim",
+        "E-1 Entrance canopy fascia, 0.063 in."
+      ],
+      "fieldAccuracy": 1,
+      "details": [
+        {
+          "item": "W-1 Insulated metal wall panels, 3 in. (8200 SF)",
+          "verdict": "correct",
+          "flags": [
+            "QTY_OCR_AMBIGUOUS",
+            "LOW_OCR_CONFIDENCE"
+          ]
+        },
+        {
+          "item": "W-2 ACM rainscreen panels, 4 mm (2350 SF)",
+          "verdict": "correct",
+          "flags": [
+            "QTY_OCR_AMBIGUOUS",
+            "LOW_OCR_CONFIDENCE"
+          ]
+        },
+        {
+          "item": "W-3 Panel corner trim (400 LF)",
+          "verdict": "WRONG, caught by guardrails",
+          "flags": [
+            "QTY_NOT_IN_SOURCE",
+            "LOW_OCR_CONFIDENCE",
+            "LOW_MODEL_CONFIDENCE"
+          ]
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "golden": 9,
+    "truePositives": 7,
+    "recall": 0.7777777777777778,
+    "rawPrecision": 0.7777777777777778,
+    "caughtErrors": 2,
+    "silentErrors": 0,
+    "falseAlarms": 0,
+    "fieldAccuracy": 1
+  },
+  "passed": true,
+  "thresholds": {
+    "minRecall": 0.75,
+    "maxSilentErrors": 0
+  }
+}

@@ -1,0 +1,41 @@
+services:
+  api:
+    build: .
+    command: node apps/api/dist/main.js
+    ports: ["4000:4000"]
+    environment:
+      LLM_MODE: ${LLM_MODE:-replay}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      DATA_DIR: /data
+      SAGE_BASE_URL: http://sage-mock:4100
+      SAGE_API_KEY: dev-sage-key
+      SAGE_WEBHOOK_SECRET: dev-webhook-secret
+      WEB_ORIGIN: http://localhost:3000
+    volumes:
+      - api-data:/data
+      # Mounted so LLM_MODE=record writes new fixtures back into the repo.
+      - ./fixtures:/app/fixtures
+    depends_on: [sage-mock]
+
+  sage-mock:
+    build: .
+    command: node apps/sage-mock/dist/server.js
+    ports: ["4100:4100"]
+    environment:
+      WEBHOOK_URL: http://api:4000/webhooks/sage
+      SAGE_API_KEY: dev-sage-key
+      SAGE_WEBHOOK_SECRET: dev-webhook-secret
+      # Turn these up for a livelier demo of retries, idempotent replays and duplicate webhooks.
+      FAILURE_RATE: ${FAILURE_RATE:-0.3}
+      LOST_RESPONSE_RATE: ${LOST_RESPONSE_RATE:-0.2}
+      DUPLICATE_WEBHOOK_RATE: ${DUPLICATE_WEBHOOK_RATE:-0.5}
+
+  web:
+    build: .
+    command: npm run start -w @bta/web
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  api-data:

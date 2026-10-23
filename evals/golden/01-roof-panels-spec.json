@@ -1,0 +1,12 @@
+{
+  "name": "Roof panels spec (clean vector PDF)",
+  "file": "samples/spec-07-41-13-roof-panels.pdf",
+  "notes": "Section 1.2 lists related sections with no quantities; these must not be extracted. ALT-2 wraps across lines in the table and is not in the base bid.",
+  "expected": [
+    { "itemRef": "R-1", "specSection": "07 41 13", "description": "Standing seam roof panels, 2 in. seam", "material": "galvalume_steel", "gauge": 24, "quantity": 12450, "unit": "SF", "isAlternate": false },
+    { "itemRef": "R-2", "specSection": "07 41 13", "description": "Panel ridge cap", "material": "galvalume_steel", "gauge": 24, "quantity": 310, "unit": "LF", "isAlternate": false },
+    { "itemRef": "R-3", "specSection": "07 41 13", "description": "Eave trim with continuous cleat", "material": "galvalume_steel", "gauge": 24, "quantity": 640, "unit": "LF", "isAlternate": false },
+    { "itemRef": "F-1", "specSection": "07 62 00", "description": "Parapet counterflashing, 16 oz", "material": "copper", "gauge": null, "quantity": 420, "unit": "LF", "isAlternate": false },
+    { "itemRef": "ALT-2", "specSection": "07 72 53", "description": "Pad-style snow guards", "material": "aluminum", "gauge": null, "quantity": 85, "unit": "EA", "isAlternate": true }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "key": "f4a3b1da3f1c5268.takeoff-extract@1.claude-sonnet-5-5",
+  "documentSha256": "f4a3b1da3f1c5268d2014c9694aa34b2891e7c86c08cff463ade7100edd97c13",
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "takeoff-extract@1",
+  "recordedAt": "2026-10-23T19:30:00.000Z",
+  "handWritten": true,
+  "comment": "Seed fixture written by hand against the OCR output in fixtures/pages. Row W-3 is garbled and the model guesses 400 from 'A00'; row E-1's quantity is illegible so it is left out and noted. Re-record with LLM_MODE=record.",
+  "response": {
+    "items": [
+      {
+        "itemRef": "W-1",
+        "specSection": "07 42 13",
+        "description": "Insulated metal wall panels, 3 in.",
+        "material": "galvanized_steel",
+        "gauge": 22,
+        "finish": "SMP Slate Blue",
+        "quantity": 8200,
+        "unit": "SF",
+        "isAlternate": false,
+        "source": { "page": 1, "quote": "Ww-1 07 42 13 Insulated metat wall panels. 3 in Galvanized steel 22 SMP Slate Bive 8.200 SF" },
+        "modelConfidence": 0.8
+      },
+      {
+        "itemRef": "W-2",
+        "specSection": "07 42 13",
+        "description": "ACM rainscreen panels, 4 mm",
+        "material": "acm",
+        "gauge": null,
+        "finish": "PVDF Champagne",
+        "quantity": 2350,
+        "unit": "SF",
+        "isAlternate": false,
+        "source": { "page": 1, "quote": "Ww.-2 07 42:13 ACM rainscreen panets. 4 mm | ACM Le _[ PDE Champagne 2.350 SF" },
+        "modelConfidence": 0.74
+      },
+      {
+        "itemRef": "W-3",
+        "specSection": "07 42 13",
+        "description": "Panel corner trim",
+        "material": "galvanized_steel",
+        "gauge": 24,
+        "finish": "Match panels",
+        "quantity": 400,
+        "unit": "LF",
+        "isAlternate": false,
+        "source": { "page": 1, "quote": "wa [074219 | Panetcomerimm | Gaarzedstesi_| 24 | Matenpaneis __| A00__|" },
+        "modelConfidence": 0.4
+      }
+    ],
+    "notes": [
+      "The schedule on page 1 is a poor scan. Row W-3 is garbled; description and material were inferred from section 2.3 and the quantity is a best guess.",
+      "Row E-1 (entrance canopy fascia) has an illegible quantity and was not extracted. Check the original document."
+    ]
+  }
+}

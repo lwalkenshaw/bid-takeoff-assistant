@@ -1,0 +1,11 @@
+{
+  "name": "Wall panels spec (bad scan, image only)",
+  "file": "samples/scan-07-42-13-wall-panels.pdf",
+  "notes": "Skewed, noisy 150 dpi scan. Thousands separators OCR as periods (8.200), section numbers lose their spaces.",
+  "expected": [
+    { "itemRef": "W-1", "specSection": "07 42 13", "description": "Insulated metal wall panels, 3 in.", "material": "galvanized_steel", "gauge": 22, "quantity": 8200, "unit": "SF", "isAlternate": false },
+    { "itemRef": "W-2", "specSection": "07 42 13", "description": "ACM rainscreen panels, 4 mm", "material": "acm", "gauge": null, "quantity": 2350, "unit": "SF", "isAlternate": false },
+    { "itemRef": "W-3", "specSection": "07 42 13", "description": "Panel corner trim", "material": "galvanized_steel", "gauge": 24, "quantity": 460, "unit": "LF", "isAlternate": false },
+    { "itemRef": "E-1", "specSection": "07 42 13", "description": "Entrance canopy fascia, 0.063 in.", "material": "aluminum", "gauge": null, "quantity": 2, "unit": "EA", "isAlternate": false }
+  ]
+}
