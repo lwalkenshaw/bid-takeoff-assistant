@@ -20,27 +20,30 @@ interface Props {
   page: number;
   onPageChange: (page: number) => void;
   item: TakeoffItem | null;
+  /** A search result to highlight instead of the selected item's quote. */
+  highlight?: { page: number; text: string } | null;
   pdfUrl: string;
   pageImageUrl: (page: number) => string;
 }
 
-export function SourceViewer({ pages, page, onPageChange, item, pdfUrl, pageImageUrl }: Props) {
+export function SourceViewer({ pages, page, onPageChange, item, highlight, pdfUrl, pageImageUrl }: Props) {
   const current = pages.find((p) => p.page === page) ?? pages[0];
   const markRef = useRef<HTMLElement>(null);
   const [view, setView] = useState<'text' | 'image'>('text');
 
+  const target = highlight ?? (item ? { page: item.source.page, text: item.source.quote } : null);
   const span = useMemo(() => {
-    if (!item || !current || item.source.page !== current.page) return null;
-    return locateQuote(current.text, item.source.quote);
-  }, [item, current]);
+    if (!target || !current || target.page !== current.page) return null;
+    return locateQuote(current.text, target.text);
+  }, [target?.page, target?.text, current]);
 
   useEffect(() => {
     markRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [span, item?.id]);
+  }, [span, item?.id, highlight?.text]);
 
   if (!current) return <div className="panel muted">No pages yet.</div>;
 
-  const showsItem = item && item.source.page === current.page;
+  const showsItem = !highlight && item && item.source.page === current.page;
 
   return (
     <div className="panel source">

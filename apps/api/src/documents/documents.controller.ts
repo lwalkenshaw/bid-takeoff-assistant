@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -36,9 +37,20 @@ export class DocumentsController {
     return this.documents.upload(file.originalname, file.buffer);
   }
 
+  /** Search every document. Declared before ':id' so "search" is not read as a document id. */
+  @Get('search')
+  searchAll(@Query('q') q: string | undefined, @Query('limit') limit?: string) {
+    return this.documents.search(q, undefined, Number(limit) || 5);
+  }
+
   @Get(':id')
   get(@Param('id') id: string) {
     return this.documents.get(id);
+  }
+
+  @Get(':id/search')
+  search(@Param('id') id: string, @Query('q') q: string | undefined, @Query('limit') limit?: string) {
+    return this.documents.search(q, id, Number(limit) || 5);
   }
 
   @Get(':id/pdf')

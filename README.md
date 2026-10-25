@@ -42,7 +42,7 @@ Then drop the two files from `samples/` onto the upload page.
 
 Handy scripts:
 
-- `npm run verify` runs the full pre-commit check: typecheck, tests and the eval, stopping on the first failure.
+- `npm run verify` runs the full pre-commit check: typecheck, tests and both evals, stopping on the first failure.
 - `npm run demo` clears demo data and starts all three servers (clean slate for a run).
 - `npm run dev:all:seeded` / `npm run demo:seeded` start the stack with the API replaying the hand-written
   failure fixtures, for the guardrail demo.
@@ -147,6 +147,7 @@ flowchart LR
 ```bash
 npm test        # unit + integration tests (API and mock)
 npm run eval    # scores extraction against evals/golden, writes evals/report.md
+npm run eval:search  # scores spec search against evals/search/questions.json
 ```
 
 The eval reports recall, raw precision and field accuracy, but the number that matters is **silent
@@ -176,4 +177,4 @@ set temperature, so a re-record may differ slightly.
 - **Postgres.** `DocumentStore` is the only persistence boundary; swap the JSON file for Postgres.
 - **Real accounting API.** Replace the mock contract with the real Sage Intacct API (check their docs for
   auth, object model and rate limits) behind the same client interface.
-- **Retrieval over past bids.** "Find similar past projects" over approved takeoffs, with citations.
+- **Retrieval over past bids.** Keyword spec search is built and measured (`npm run eval:search`: the right passage ranked first for all 14 keyword questions, including abbreviations like "Gal" and "alum", and 0 of 2 paraphrases found, because it matches words, not meaning). Next: embeddings for paraphrases (hybrid search), "find similar past projects" over approved takeoffs, and answers written from retrieved passages with quotes checked by the same grounding code as extraction.

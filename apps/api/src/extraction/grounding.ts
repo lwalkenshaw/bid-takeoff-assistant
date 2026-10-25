@@ -34,7 +34,8 @@ function levenshtein(a: string, b: string): number {
   return prev[b.length];
 }
 
-function tokenMatches(a: string, b: string): boolean {
+/** Fuzzy token equality, tolerant of OCR slips ("panels" vs "panets"). Also used by search. */
+export function tokenMatches(a: string, b: string): boolean {
   if (a === b) return true;
   const longest = Math.max(a.length, b.length);
   if (longest <= 2) return false;

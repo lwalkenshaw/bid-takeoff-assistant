@@ -1,0 +1,23 @@
+{
+  "notes": "Questions an estimator might ask about the bid documents. A case passes when one of the top k hits is on the expected page and contains the expected text. Search runs across all golden documents at once, like searching past bids. Paraphrase cases avoid the document's own words on purpose: keyword search is expected to miss them, so they are reported but do not gate the eval. They are the measured case for adding embeddings.",
+  "k": 3,
+  "minRecall": 0.8,
+  "cases": [
+    { "question": "What gauge are the standing seam roof panels?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "24 gauge Galvalume" }] },
+    { "question": "What is the parapet counterflashing made of?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "16 oz cold-rolled copper" }, { "page": 3, "text": "Parapet counterflashing, 16 oz" }] },
+    { "question": "Is the snow guard alternate in the base bid?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "NOT IN THE BASE BID" }, { "page": 3, "text": "Alternate No. 2: pad-style snow guards" }] },
+    { "question": "How long is the finish warranty?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 1, "text": "20 year finish warranty" }] },
+    { "question": "What submittals are required?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 1, "text": "Submit shop drawings" }] },
+    { "question": "How many LF of ridge cap?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 3, "text": "Panel ridge cap" }] },
+    { "question": "Who has to verify the bid quantities?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 3, "text": "Contractor shall verify" }] },
+    { "question": "What color is the roof panel finish?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "color Zinc Gray" }, { "page": 3, "text": "Zinc Gray" }] },
+    { "question": "How thick are the insulated wall panels?", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": [{ "page": 1, "text": "3 in. thick" }] },
+    { "question": "What finish do the ACM rainscreen panels have?", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": [{ "page": 1, "text": "Champagne" }] },
+    { "question": "What gauge is the corner trim?", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": [{ "page": 1, "text": "corner trim, 24 gauge" }] },
+    { "question": "Entrance canopy fascia", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": [{ "page": 1, "text": "canopy fascia" }] },
+    { "question": "Gal", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "Galvalume" }, { "page": 3, "text": "Galvalume" }, { "file": "samples/scan-07-42-13-wall-panels.pdf", "page": 1, "text": "galvanized" }] },
+    { "question": "alum", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 2, "text": "aluminum" }, { "page": 3, "text": "Aluminum" }, { "file": "samples/scan-07-42-13-wall-panels.pdf", "page": 1, "text": "aluminum" }] },
+    { "question": "How long is the guarantee?", "kind": "paraphrase", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 1, "text": "20 year finish warranty" }] },
+    { "question": "Who checks the amounts?", "kind": "paraphrase", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": [{ "page": 3, "text": "Contractor shall verify" }] }
+  ]
+}

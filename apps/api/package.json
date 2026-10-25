@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval": "tsc -p tsconfig.build.json && node dist/evals/run-eval.js",
+    "eval:search": "tsc -p tsconfig.build.json && node dist/evals/run-search-eval.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "record:cc": "tsc -p tsconfig.build.json && node dist/evals/record-with-claude-code.js"
   },

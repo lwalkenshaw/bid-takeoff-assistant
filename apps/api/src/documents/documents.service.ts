@@ -14,6 +14,7 @@ import {
   PROMPT_VERSION,
   type BidDocument,
   type PageText,
+  type SearchHit,
   type EstimatePayload,
   type TakeoffItem,
   type WebhookEvent,
@@ -22,6 +23,7 @@ import { CONFIG, type AppConfig } from '../config';
 import { ToolMissingError, ingestPdf, renderPagePng } from '../ingestion/ingest';
 import { EXTRACTION_PROVIDER, type ExtractionProvider } from '../extraction/providers';
 import { validateExtraction } from '../extraction/validate';
+import { searchDocuments } from '../search/spec-search';
 import { DOCUMENT_STORE, DocumentStore } from '../store/document-store';
 import { SAGE_CLIENT, SageApiError, SageClient } from '../sync/sage-client';
 
@@ -60,6 +62,15 @@ export class DocumentsService {
     const doc = this.store.get(id);
     if (!doc) throw new NotFoundException(`Document ${id} not found`);
     return doc;
+  }
+
+  /** Keyword search over page text: one document, or every document when no id is given. */
+  search(query: string | undefined, documentId?: string, limit = 5): SearchHit[] {
+    const q = query?.trim() ?? '';
+    if (!q) throw new BadRequestException('Add a search query: ?q=...');
+    if (q.length > 200) throw new BadRequestException('Search query is too long (200 characters max)');
+    const docs = documentId ? [this.get(documentId)] : this.list();
+    return searchDocuments(docs, q, Math.min(Math.max(limit, 1), 20));
   }
 
   pdfPath(id: string): string {

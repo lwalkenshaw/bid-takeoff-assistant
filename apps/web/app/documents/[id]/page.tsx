@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import type { BidDocument, TakeoffItem } from '@bta/shared';
+import type { BidDocument, SearchHit, TakeoffItem } from '@bta/shared';
 import { ItemEditor } from '@/components/ItemEditor';
 import { SourceViewer } from '@/components/SourceViewer';
+import { SpecSearch } from '@/components/SpecSearch';
 import { api, BUSY_STATUSES } from '@/lib/api';
 
 function FlagChips({ item }: { item: TakeoffItem }) {
@@ -26,6 +27,7 @@ export default function ReviewPage() {
   const [doc, setDoc] = useState<BidDocument | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [searchHit, setSearchHit] = useState<SearchHit | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -71,7 +73,12 @@ export default function ReviewPage() {
   const blocking = doc.items.filter((i) => i.status !== 'rejected' && i.flags.some((f) => f.blocking) && i.edits.length === 0).length;
   const select = (item: TakeoffItem) => {
     setSelectedId(item.id);
+    setSearchHit(null);
     setPage(item.source.page);
+  };
+  const openHit = (hit: SearchHit) => {
+    setSearchHit(hit);
+    setPage(hit.page);
   };
 
   return (
@@ -127,11 +134,14 @@ export default function ReviewPage() {
       {doc.pages.length > 0 && (
         <div className="review">
           <SourceViewer pages={doc.pages} page={page} onPageChange={setPage} item={selected}
+            highlight={searchHit ? { page: searchHit.page, text: searchHit.text } : null}
             pdfUrl={api.pdfUrl(doc.id)}
             pageImageUrl={(n) => api.pageImageUrl(doc.id, n)}
           />
 
           <div className="stack">
+            <SpecSearch documentId={doc.id} onOpen={openHit} />
+
             <div className="panel">
               <div className="summary-bar" style={{ marginBottom: 8 }}>
                 <h2 style={{ margin: 0 }}>Takeoff</h2>

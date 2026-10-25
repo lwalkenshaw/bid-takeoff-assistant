@@ -173,3 +173,18 @@ export const WebhookEventSchema = z.object({
 export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
 
 export const WEBHOOK_SIGNATURE_HEADER = 'x-sage-signature';
+
+/** A passage of a bid document returned by spec search: where it is, and why it matched. */
+export interface SearchHit {
+  documentId: string;
+  filename: string;
+  page: number;
+  /** Spec section the passage sits in, for example "07 41 13", when the document says so. */
+  section: string | null;
+  heading: string;
+  /** Exact text from the page, so the UI can highlight it in the source pane. */
+  text: string;
+  score: number;
+  /** Query words that were found in the passage (after fuzzy OCR matching). */
+  matched: string[];
+}

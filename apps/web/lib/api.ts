@@ -1,4 +1,4 @@
-import type { BidDocument } from '@bta/shared';
+import type { BidDocument, SearchHit } from '@bta/shared';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -40,6 +40,7 @@ export const api = {
     request<BidDocument>(`/documents/${id}/items/${itemId}/reject`, { method: 'POST', body: JSON.stringify({ note }) }),
   approveTakeoff: (id: string) => request<BidDocument>(`/documents/${id}/approve`, { method: 'POST' }),
   sync: (id: string) => request<BidDocument>(`/documents/${id}/sync`, { method: 'POST' }),
+  search: (id: string, q: string) => request<SearchHit[]>(`/documents/${id}/search?q=${encodeURIComponent(q)}`),
   pdfUrl: (id: string) => `${API_URL}/documents/${id}/pdf`,
   pageImageUrl: (id: string, page: number) => `${API_URL}/documents/${id}/pages/${page}/image`,
 };
