@@ -20,6 +20,7 @@ export const MATERIALS = [
 ] as const;
 
 export const UnitSchema = z.enum(UNITS);
+export type Unit = z.infer<typeof UnitSchema>;
 export const MaterialSchema = z.enum(MATERIALS);
 
 export const SourceRefSchema = z.object({
@@ -56,6 +57,7 @@ export type ExtractionResponse = z.infer<typeof ExtractionResponseSchema>;
 export const FLAG_CODES = {
   UNGROUNDED: { blocking: true, label: 'Quote not found in document' },
   QTY_NOT_IN_SOURCE: { blocking: true, label: 'Quantity not found in quoted text' },
+  UNIT_NOT_IN_SOURCE: { blocking: true, label: 'Quantity not followed by its unit in quoted text' },
   QTY_OCR_AMBIGUOUS: { blocking: false, label: 'Quantity matched only after OCR correction' },
   LOW_OCR_CONFIDENCE: { blocking: false, label: 'Source page is a poor scan' },
   LOW_MODEL_CONFIDENCE: { blocking: false, label: 'Model was unsure' },

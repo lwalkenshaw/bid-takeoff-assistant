@@ -9,7 +9,7 @@ import {
   type RejectedItem,
   type TakeoffItem,
 } from '@bta/shared';
-import { jaccard, mentionsAlternate, quantityInText, quoteSupport } from './grounding';
+import { jaccard, mentionsAlternate, quantityInText, quoteSupport, unitAfterQuantity } from './grounding';
 
 export interface ValidationOptions {
   ocrLowConfidence: number;
@@ -74,8 +74,22 @@ export function validateExtraction(
     const qty = quantityInText(item.quantity, item.source.quote, isOcr);
     if (qty === 'missing') {
       flags.push(flag('QTY_NOT_IN_SOURCE', `Quantity ${item.quantity} does not appear in the quoted text.`));
-    } else if (qty === 'ocr_ambiguous') {
-      flags.push(flag('QTY_OCR_AMBIGUOUS', `Read ${item.quantity} from a scanned number with an unclear separator.`));
+    } else {
+      if (qty === 'ocr_ambiguous') {
+        flags.push(flag('QTY_OCR_AMBIGUOUS', `Read ${item.quantity} from a scanned number with an unclear separator.`));
+      }
+      // The number is in the quote, but is it the quantity? It must be followed by the item's unit.
+      const unit = unitAfterQuantity(item.quantity, item.unit, item.source.quote, isOcr);
+      if (unit.status === 'other_unit') {
+        flags.push(flag('UNIT_NOT_IN_SOURCE', `The quote shows ${item.quantity} ${unit.found}, not ${item.quantity} ${item.unit}.`));
+      } else if (unit.status === 'no_unit') {
+        flags.push(
+          flag(
+            'UNIT_NOT_IN_SOURCE',
+            `${item.quantity} is in the quote but not followed by ${item.unit}; it may be another number in the row, such as a gauge or size.`,
+          ),
+        );
+      }
     }
 
     if (isOcr && page.ocrConfidence !== null && page.ocrConfidence < options.ocrLowConfidence) {

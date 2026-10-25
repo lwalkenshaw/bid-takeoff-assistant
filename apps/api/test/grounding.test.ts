@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mentionsAlternate, normalize, quantityInText, quoteSupport } from '../src/extraction/grounding';
+import { mentionsAlternate, normalize, quantityInText, quoteSupport, unitAfterQuantity } from '../src/extraction/grounding';
 
 describe('normalize', () => {
   it('keeps separators inside numbers only', () => {
@@ -40,6 +40,35 @@ describe('quantityInText', () => {
   it('accepts OCR period-for-comma only on scanned pages, and says so', () => {
     expect(quantityInText(8200, 'Slate Bive 8.200 SF', true)).toBe('ocr_ambiguous');
     expect(quantityInText(8200, 'Slate Blue 8.200 SF', false)).toBe('missing');
+  });
+});
+
+describe('unitAfterQuantity', () => {
+  const row = 'R-3     07 41 13    Eave trim with continuous cleat   Galvalume steel    24      PVDF Zinc Gray   640      LF';
+
+  it('accepts the quantity followed by its unit, across table spacing and pipes', () => {
+    expect(unitAfterQuantity(640, 'LF', row, false)).toEqual({ status: 'match' });
+    expect(unitAfterQuantity(12450, 'SF', 'Zinc Gray | 12,450 | SF |', false)).toEqual({ status: 'match' });
+    expect(unitAfterQuantity(8200, 'SF', 'Slate Bive 8.200 SF', true)).toEqual({ status: 'match' });
+  });
+
+  it('accepts the ways units are written out', () => {
+    expect(unitAfterQuantity(120, 'LF', 'provide 120 linear feet of coping', false).status).toBe('match');
+    expect(unitAfterQuantity(300, 'SF', 'approx. 300 sq. ft. of soffit', false).status).toBe('match');
+    expect(unitAfterQuantity(85, 'EA', 'snow guards, 85 each', false).status).toBe('match');
+    expect(unitAfterQuantity(42, 'SQ', 'roofing, 42 squares', false).status).toBe('match');
+  });
+
+  it('rejects a number from another column of the same row, like the gauge', () => {
+    expect(unitAfterQuantity(24, 'LF', row, false)).toEqual({ status: 'no_unit' });
+  });
+
+  it('reports the unit the source actually uses', () => {
+    expect(unitAfterQuantity(640, 'SF', row, false)).toEqual({ status: 'other_unit', found: 'LF' });
+  });
+
+  it('never reads square feet as roofing squares', () => {
+    expect(unitAfterQuantity(300, 'SQ', '300 sq ft', false)).toEqual({ status: 'other_unit', found: 'SF' });
   });
 });
 

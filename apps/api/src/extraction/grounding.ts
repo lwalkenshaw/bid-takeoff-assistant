@@ -2,6 +2,7 @@
  * Deterministic checks that tie every extracted value back to the source text.
  * No LLM is involved here: this is the layer that catches hallucinations.
  */
+import type { Unit } from '@bta/shared';
 
 export function normalize(text: string): string {
   return text
@@ -93,6 +94,42 @@ export function quantityInText(quantity: number, text: string, isOcr: boolean): 
     }
   }
   return ambiguous ? 'ocr_ambiguous' : 'missing';
+}
+
+/**
+ * How each unit is written in specs and schedules. Anchored at the text right after the number.
+ * "SQ FT" must read as SF, never as SQ (roofing squares), hence the lookahead on SQ.
+ */
+const UNIT_PATTERNS: Record<Unit, RegExp> = {
+  SF: /^(s\.?\s?f\.?|sq\.?\s?(ft|feet|foot)\.?|square\s+(feet|foot))(?![a-z])/i,
+  LF: /^(l\.?\s?f\.?|lin\.?\s?(ft|feet|foot)\.?|linear\s+(feet|foot)|ft\.?|feet|foot)(?![a-z])/i,
+  EA: /^(ea\.?|each)(?![a-z])/i,
+  SQ: /^(sqs?|squares?)(?!\.?\s?(ft|feet|foot))(?![a-z])/i,
+  LS: /^(l\.?\s?s\.?|lump\s+sum)(?![a-z])/i,
+};
+
+/** Table pipes, OCR underscores, brackets and spacing that can sit between a number and its unit. */
+const SEPARATORS = /^[\s|_[\]():;*-]+/;
+
+export type UnitMatch = { status: 'match' } | { status: 'other_unit'; found: Unit } | { status: 'no_unit' };
+
+/**
+ * Checks that the quantity in the quote is followed by the item's unit. quantityInText only
+ * proves the number is printed somewhere in the quote, so without this a gauge ("24") or an item
+ * number from the same table row, or 640 SF for a 640 LF line, would pass as grounded.
+ */
+export function unitAfterQuantity(quantity: number, unit: Unit, text: string, isOcr: boolean): UnitMatch {
+  let found: Unit | null = null;
+  for (const m of text.matchAll(/\d[\d.,]*\d|\d/g)) {
+    const token = m[0];
+    const sameNumber =
+      Number(token.replace(/,/g, '')) === quantity || (isOcr && Number(token.replace(/[.,]/g, '')) === quantity);
+    if (!sameNumber) continue;
+    const after = text.slice(m.index! + token.length).replace(SEPARATORS, '');
+    if (UNIT_PATTERNS[unit].test(after)) return { status: 'match' };
+    found ??= (Object.keys(UNIT_PATTERNS) as Unit[]).find((u) => UNIT_PATTERNS[u].test(after)) ?? null;
+  }
+  return found ? { status: 'other_unit', found } : { status: 'no_unit' };
 }
 
 export function jaccard(a: string, b: string): number {

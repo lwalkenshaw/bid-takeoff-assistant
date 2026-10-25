@@ -65,6 +65,19 @@ describe('validateExtraction', () => {
     expect(items[0].status).toBe('needs_review');
   });
 
+  it('blocks a number taken from the wrong column (the gauge, not the quantity)', () => {
+    const { items } = run([item({ quantity: 24, unit: 'SF' })]);
+    expect(items[0].flags.map((f) => f.code)).toEqual(['UNIT_NOT_IN_SOURCE']);
+    expect(items[0].flags[0].blocking).toBe(true);
+    expect(items[0].flags[0].message).toMatch(/gauge/);
+  });
+
+  it('blocks a quantity with the wrong unit', () => {
+    const { items } = run([item({ unit: 'LF' })]);
+    expect(items[0].flags.map((f) => f.code)).toEqual(['UNIT_NOT_IN_SOURCE']);
+    expect(items[0].flags[0].message).toBe('The quote shows 12450 SF, not 12450 LF.');
+  });
+
   it('blocks a quantity the model changed', () => {
     const { items } = run([item({ itemRef: 'R-2', description: 'Panel ridge cap', quantity: 3100, unit: 'LF', source: { page: 1, quote: 'R-2 07 41 13 Panel ridge cap Galvalume steel 24 PVDF 310 LF' } })]);
     expect(items[0].flags.map((f) => f.code)).toEqual(['QTY_NOT_IN_SOURCE']);
