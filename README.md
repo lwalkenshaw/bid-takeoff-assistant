@@ -116,7 +116,7 @@ flowchart LR
 | `packages/shared` | Zod schemas and types shared by API, UI and mock. Single source of truth for an item. |
 | `apps/api/src/ingestion` | Text layer first; pages with no text are rendered at 300 dpi, OCR'd raw and denoised, best confidence wins. |
 | `apps/api/src/extraction/prompt.ts` | System prompt and tool schema (generated from the zod schema). `PROMPT_VERSION` is stored with every run. |
-| `apps/api/src/extraction/providers.ts` | Claude provider with a forced tool call, plus record/replay so tests and evals never hit the network. |
+| `apps/api/src/extraction/providers.ts` | Claude provider (structured output through the `record_takeoff` tool), plus record/replay so tests and evals never hit the network. |
 | `apps/api/src/extraction/validate.ts` | The deterministic layer: per-item schema validation, quote grounding, quantity-in-source, alternates, duplicates. |
 | `apps/api/src/sync` | Accounting client (idempotency key, Retry-After, exponential backoff with jitter, no retries on 4xx) and webhook signature verification. |
 | `apps/sage-mock` | A deliberately unreliable accounting API. Loosely modelled on how ERPs accept documents; **not** the real Sage Intacct API. |
@@ -151,16 +151,18 @@ npm run eval    # scores extraction against evals/golden, writes evals/report.md
 
 The eval reports recall, raw precision and field accuracy, but the number that matters is **silent
 errors**: wrong items with no blocking flag. It must be zero; the eval (and `npm test`) fails otherwise.
-Current result: recall 78%, two wrong items, both caught, zero silent errors. See `evals/report.md`.
+Current result on real Claude responses (recorded with `npm run record:cc`): recall 78%, precision 100%,
+zero wrong items, zero silent errors. The two misses are scan rows with illegible quantities, which the
+model skipped and named in its notes instead of guessing. See `evals/report.md`.
 
 Evals use snapshotted page text so they are identical on every machine. Use
 `npm run eval -- --live-ingest` to re-run OCR, or `--update-snapshots` to refresh the snapshots.
 
 **Be upfront about this:** the fixtures in `fixtures/seeded/llm` were written by hand to exercise the
 guardrails (one hallucinated item, one schema failure, one bad guess on a garbled row). `npm test` pins
-the guardrails against those seeds. Until you re-record `fixtures/llm` (`npm run record:cc`, or
-`LLM_MODE=record` with an API key), it holds the same seeds, so don't present `npm run eval` numbers as
-model performance before recording.
+the guardrails against those seeds. `fixtures/llm` holds real Claude responses recorded with
+`npm run record:cc`; each file says how it was made (`"handWritten"`, `"recordedVia"`). Claude Code can't
+set temperature, so a re-record may differ slightly.
 
 ## Known gaps and next steps
 

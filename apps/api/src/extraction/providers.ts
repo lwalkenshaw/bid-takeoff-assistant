@@ -23,30 +23,43 @@ export interface ExtractionProvider {
 
 export const EXTRACTION_PROVIDER = Symbol('EXTRACTION_PROVIDER');
 
-/** Calls Claude with a forced tool call so the response is always structured JSON. */
+/** The slice of the SDK client we use, so tests can pass a fake. */
+export interface MessagesClient {
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
+}
+
+/**
+ * Calls Claude with the record_takeoff tool so the response is structured JSON.
+ * Current models (Sonnet 5.5, Opus 5.5) reject forced tool_choice and a custom temperature, so
+ * the request uses tool_choice auto and the prompt names the tool. Determinism comes from
+ * replayed fixtures and the code checks, not from sampling settings.
+ */
 export class AnthropicProvider implements ExtractionProvider {
   readonly name = 'anthropic';
-  private readonly client: Anthropic;
+  private readonly client: MessagesClient;
 
-  constructor(apiKey: string, readonly model: string) {
+  constructor(apiKey: string, readonly model: string, client?: MessagesClient) {
     // The SDK already retries 408/409/429/5xx with backoff; we just set sane limits.
-    this.client = new Anthropic({ apiKey, maxRetries: 3, timeout: 120_000 });
+    this.client = client ?? new Anthropic({ apiKey, maxRetries: 3, timeout: 120_000 });
   }
 
   async extract(input: ExtractionInput): Promise<ExtractionResponse> {
     const tool = toolDefinition();
     const response = await this.client.messages.create({
       model: this.model,
-      max_tokens: 8000,
-      temperature: 0,
+      // Thinking shares this budget on current models, so leave room beyond the tool call itself.
+      max_tokens: 16000,
       system: SYSTEM_PROMPT,
       tools: [tool],
-      tool_choice: { type: 'tool', name: tool.name },
+      tool_choice: { type: 'auto' },
       messages: [{ role: 'user', content: buildUserMessage(input.pages) }],
     });
     if (response.stop_reason === 'max_tokens') {
       // A truncated tool call is silently incomplete data. Fail loudly instead.
       throw new Error('Extraction was truncated (max_tokens). Split the document or raise the limit.');
+    }
+    if (response.stop_reason === 'refusal') {
+      throw new Error('The model declined this document (stop_reason: refusal). Nothing was extracted.');
     }
     const block = response.content.find((b) => b.type === 'tool_use');
     if (!block || block.type !== 'tool_use') {
@@ -94,7 +107,7 @@ export class RecordedProvider implements ExtractionProvider {
       } catch {
         throw new FixtureMissingError(
           `No recorded response for this document (${path.basename(file)}). ` +
-            'Run with LLM_MODE=record and ANTHROPIC_API_KEY set to record one.',
+            'Record one with `npm run record:cc` (Claude Code, no API key) or LLM_MODE=record with ANTHROPIC_API_KEY set.',
         );
       }
       return ExtractionResponseSchema.parse(JSON.parse(raw).response);

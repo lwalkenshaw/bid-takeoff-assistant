@@ -3,9 +3,12 @@
   "documentSha256": "48c79e3e2e269c1b366ce9a65e8f56bb91903b366156dc44444e57dcafbb7bc0",
   "model": "claude-sonnet-5-5",
   "promptVersion": "takeoff-extract@1",
-  "recordedAt": "2026-10-23T19:30:00.000Z",
-  "handWritten": true,
-  "comment": "Seed fixture written by hand to exercise the guardrails: one hallucinated item (box gutters, not in the document) and one item that fails schema validation. Re-record with LLM_MODE=record to replace it with a real model response.",
+  "recordedAt": "2026-10-25T17:17:38.246Z",
+  "handWritten": false,
+  "recordedVia": "claude-code",
+  "cliModel": "claude-sonnet-5-5",
+  "durationMs": 11186,
+  "costUsdReported": 0.025419999999999998,
   "response": {
     "items": [
       {
@@ -18,8 +21,11 @@
         "quantity": 12450,
         "unit": "SF",
         "isAlternate": false,
-        "source": { "page": 3, "quote": "R-1 07 41 13 Standing seam roof panels, 2 in. seam Galvalume steel 24 PVDF Zinc Gray 12,450 SF" },
-        "modelConfidence": 0.97
+        "source": {
+          "page": 3,
+          "quote": "R-1     07 41 13    Standing seam roof panels, 2 in. seam   Galvalume steel    24      PVDF Zinc Gray   12,450   SF"
+        },
+        "modelConfidence": 0.95
       },
       {
         "itemRef": "R-2",
@@ -31,8 +37,11 @@
         "quantity": 310,
         "unit": "LF",
         "isAlternate": false,
-        "source": { "page": 3, "quote": "R-2 07 41 13 Panel ridge cap Galvalume steel 24 PVDF Zinc Gray 310 LF" },
-        "modelConfidence": 0.96
+        "source": {
+          "page": 3,
+          "quote": "R-2     07 41 13    Panel ridge cap                         Galvalume steel    24      PVDF Zinc Gray   310      LF"
+        },
+        "modelConfidence": 0.95
       },
       {
         "itemRef": "R-3",
@@ -44,65 +53,49 @@
         "quantity": 640,
         "unit": "LF",
         "isAlternate": false,
-        "source": { "page": 3, "quote": "R-3 07 41 13 Eave trim with continuous cleat Galvalume steel 24 PVDF Zinc Gray 640 LF" },
+        "source": {
+          "page": 3,
+          "quote": "R-3     07 41 13    Eave trim with continuous cleat         Galvalume steel    24      PVDF Zinc Gray   640      LF"
+        },
         "modelConfidence": 0.95
       },
       {
         "itemRef": "F-1",
         "specSection": "07 62 00",
-        "description": "Parapet counterflashing, 16 oz",
+        "description": "Parapet counterflashing, 16 oz copper",
         "material": "copper",
         "gauge": null,
         "finish": "Natural",
         "quantity": 420,
         "unit": "LF",
         "isAlternate": false,
-        "source": { "page": 3, "quote": "F-1 07 62 00 Parapet counterflashing, 16 oz Copper - Natural 420 LF" },
-        "modelConfidence": 0.94
+        "source": {
+          "page": 3,
+          "quote": "F-1     07 62 00    Parapet counterflashing, 16 oz          Copper             -       Natural          420      LF"
+        },
+        "modelConfidence": 0.95
       },
       {
         "itemRef": "ALT-2",
         "specSection": "07 72 53",
-        "description": "Pad-style snow guards (Alternate No. 2)",
+        "description": "Alternate No. 2: aluminum pad-style snow guards",
         "material": "aluminum",
         "gauge": null,
         "finish": "Mill",
         "quantity": 85,
         "unit": "EA",
         "isAlternate": true,
-        "source": { "page": 3, "quote": "ALT-2 07 72 53 Alternate No. 2: pad-style snow guards (NOT Aluminum IN BASE BID) - Mill 85 EA" },
-        "modelConfidence": 0.88
-      },
-      {
-        "itemRef": null,
-        "specSection": "07 71 23",
-        "description": "Box gutter, 6 in., with downspouts",
-        "material": "galvalume_steel",
-        "gauge": 24,
-        "finish": "PVDF Zinc Gray",
-        "quantity": 280,
-        "unit": "LF",
-        "isAlternate": false,
-        "source": { "page": 3, "quote": "Box gutters 6 in. with downspouts 280 LF" },
-        "modelConfidence": 0.81
-      },
-      {
-        "itemRef": "R-1A",
-        "specSection": "074113",
-        "description": "Roof panel clips",
-        "material": "galvalume",
-        "gauge": 24,
-        "finish": null,
-        "quantity": "as required",
-        "unit": "EA",
-        "isAlternate": false,
-        "source": { "page": 2, "quote": "mechanically seamed ribs" },
-        "modelConfidence": 0.5
+        "source": {
+          "page": 3,
+          "quote": "Mill             85       EA"
+        },
+        "modelConfidence": 0.8
       }
     ],
     "notes": [
-      "Page 3 states quantities are for bid reference only; the contractor must verify them from the drawings.",
-      "Section 1.2 lists related sections (07 62 00, 07 72 53, 06 10 00) without quantities; not extracted from there."
+      "Quantities are for bid reference only; the contractor must verify all quantities from the drawings.",
+      "ALT-2 (snow guards) is NOT IN THE BASE BID and must be priced separately. Its table row is garbled in the page text (description and material wrap across lines), so the source quote is limited to the intact finish, quantity and unit portion.",
+      "Section 07 72 53 Snow Guards is listed as a related section, and the schedule is printed under Section 07 41 13 although F-1 and ALT-2 reference sections 07 62 00 and 07 72 53."
     ]
   }
 }

@@ -6,7 +6,7 @@
  * demo behave exactly as they would with API-recorded fixtures.
  *
  * Differences from the API path, worth being upfront about:
- *  - Claude Code returns text, not a forced tool call, so the prompt asks for bare JSON and the
+ *  - Claude Code returns text, not a tool call, so the prompt asks for bare JSON and the
  *    result is parsed and validated with the same zod schema. A response that doesn't parse fails
  *    loudly; nothing is patched up.
  *  - Temperature can't be set, so re-recording may give slightly different output.

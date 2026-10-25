@@ -1,0 +1,4 @@
+# Never line-ending-convert binary files. The sample PDFs are mostly ASCII, so git would
+# otherwise treat them as text and change their bytes (and hash) on a Windows checkout.
+*.pdf binary
+*.png binary

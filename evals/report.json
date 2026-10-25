@@ -3,11 +3,11 @@
     {
       "name": "Roof panels spec (clean vector PDF)",
       "golden": 5,
-      "predicted": 6,
-      "rejectedBySchema": 1,
+      "predicted": 5,
+      "rejectedBySchema": 0,
       "truePositives": 5,
       "falseAlarms": 0,
-      "caughtErrors": 1,
+      "caughtErrors": 0,
       "silentErrors": 0,
       "missed": [],
       "fieldAccuracy": 1,
@@ -28,22 +28,15 @@
           "flags": []
         },
         {
-          "item": "F-1 Parapet counterflashing, 16 oz (420 LF)",
+          "item": "F-1 Parapet counterflashing, 16 oz copper (420 LF)",
           "verdict": "correct",
           "flags": []
         },
         {
-          "item": "ALT-2 Pad-style snow guards (Alternate No. 2) (85 EA)",
+          "item": "ALT-2 Alternate No. 2: aluminum pad-style snow guards (85 EA)",
           "verdict": "correct",
           "flags": [
             "ALTERNATE"
-          ]
-        },
-        {
-          "item": "? Box gutter, 6 in., with downspouts (280 LF)",
-          "verdict": "WRONG, caught by guardrails",
-          "flags": [
-            "UNGROUNDED"
           ]
         }
       ]
@@ -51,11 +44,11 @@
     {
       "name": "Wall panels spec (bad scan, image only)",
       "golden": 4,
-      "predicted": 3,
+      "predicted": 2,
       "rejectedBySchema": 0,
       "truePositives": 2,
       "falseAlarms": 0,
-      "caughtErrors": 1,
+      "caughtErrors": 0,
       "silentErrors": 0,
       "missed": [
         "W-3 Panel corner trim",
@@ -64,26 +57,19 @@
       "fieldAccuracy": 1,
       "details": [
         {
-          "item": "W-1 Insulated metal wall panels, 3 in. (8200 SF)",
+          "item": "W-1 Insulated metal wall panels, 3 in. thick, foamed-insulation core (8200 SF)",
           "verdict": "correct",
           "flags": [
             "QTY_OCR_AMBIGUOUS",
-            "LOW_OCR_CONFIDENCE"
+            "LOW_OCR_CONFIDENCE",
+            "LOW_MODEL_CONFIDENCE"
           ]
         },
         {
-          "item": "W-2 ACM rainscreen panels, 4 mm (2350 SF)",
+          "item": "W-2 ACM rainscreen panels, 4 mm, route and return (2350 SF)",
           "verdict": "correct",
           "flags": [
             "QTY_OCR_AMBIGUOUS",
-            "LOW_OCR_CONFIDENCE"
-          ]
-        },
-        {
-          "item": "W-3 Panel corner trim (400 LF)",
-          "verdict": "WRONG, caught by guardrails",
-          "flags": [
-            "QTY_NOT_IN_SOURCE",
             "LOW_OCR_CONFIDENCE",
             "LOW_MODEL_CONFIDENCE"
           ]
@@ -95,8 +81,8 @@
     "golden": 9,
     "truePositives": 7,
     "recall": 0.7777777777777778,
-    "rawPrecision": 0.7777777777777778,
-    "caughtErrors": 2,
+    "rawPrecision": 1,
+    "caughtErrors": 0,
     "silentErrors": 0,
     "falseAlarms": 0,
     "fieldAccuracy": 1
