@@ -5,3 +5,8 @@ data/
 .env
 *.tsbuildinfo
 next-env.d.ts
+.idea/
+# Personal and interview context for AI agents; keep out of a public repo
+AGENTS.md
+CLAUDE.md
+DEMO.md

@@ -13,12 +13,13 @@ import {
   ExtractedItemSchema,
   PROMPT_VERSION,
   type BidDocument,
+  type PageText,
   type EstimatePayload,
   type TakeoffItem,
   type WebhookEvent,
 } from '@bta/shared';
 import { CONFIG, type AppConfig } from '../config';
-import { ingestPdf, renderPagePng } from '../ingestion/ingest';
+import { ToolMissingError, ingestPdf, renderPagePng } from '../ingestion/ingest';
 import { EXTRACTION_PROVIDER, type ExtractionProvider } from '../extraction/providers';
 import { validateExtraction } from '../extraction/validate';
 import { DOCUMENT_STORE, DocumentStore } from '../store/document-store';
@@ -71,7 +72,36 @@ export class DocumentsService {
     if (!Number.isInteger(page) || page < 1 || page > doc.pages.length) {
       throw new NotFoundException(`Page ${page} not found`);
     }
-    return renderPagePng(this.store.pdfPath(id), page, path.join(this.config.dataDir, 'page-cache'));
+    try {
+      return await renderPagePng(this.store.pdfPath(id), page, path.join(this.config.dataDir, 'page-cache'));
+    } catch (err) {
+      if (!(err instanceof ToolMissingError)) throw err;
+      const snapshot = path.join(this.config.pagesDir, `${doc.sha256.slice(0, 16)}-p${page}.png`);
+      await fs.access(snapshot).catch(() => {
+        throw new NotFoundException(`${err.message} (no pre-rendered image for this page either)`);
+      });
+      return snapshot;
+    }
+  }
+
+  /**
+   * Reads pages with poppler/tesseract. If those tools aren't installed (e.g. plain Windows) and
+   * this exact file has a stored page snapshot, use that instead and say so in the extraction notes.
+   */
+  private async readPages(doc: BidDocument): Promise<{ pages: PageText[]; fromSnapshot: boolean }> {
+    try {
+      return { pages: await ingestPdf(this.store.pdfPath(doc.id)), fromSnapshot: false };
+    } catch (err) {
+      if (!(err instanceof ToolMissingError)) throw err;
+      const snapshot = path.join(this.config.pagesDir, `${doc.sha256.slice(0, 16)}.json`);
+      try {
+        const pages = JSON.parse(await fs.readFile(snapshot, 'utf8')) as PageText[];
+        this.log.warn(`${doc.id}: ${err.message} Using stored page snapshot instead.`);
+        return { pages, fromSnapshot: true };
+      } catch {
+        throw err;
+      }
+    }
   }
 
   /** Stores the upload and starts processing in the background. Re-uploading the same file is a no-op. */
@@ -120,8 +150,9 @@ export class DocumentsService {
 
   private async process(doc: BidDocument): Promise<void> {
     try {
+      let fromSnapshot = false;
       if (doc.pages.length === 0) {
-        doc.pages = await ingestPdf(this.store.pdfPath(doc.id));
+        ({ pages: doc.pages, fromSnapshot } = await this.readPages(doc));
         doc.status = 'extracting';
         await this.store.save(doc);
       }
@@ -140,7 +171,9 @@ export class DocumentsService {
         promptVersion: PROMPT_VERSION,
         createdAt: now(),
         durationMs: Date.now() - started,
-        notes: response.notes,
+        notes: fromSnapshot
+          ? ['OCR tools are not installed on this machine, so stored page text for this file was used.', ...response.notes]
+          : response.notes,
         rejected,
       };
       doc.status = 'review';

@@ -10,11 +10,13 @@ const repoRoot = path.resolve(__dirname, '..', '..', '..');
  * deterministic, offline and free. A prompt or validation change that lets a wrong item
  * through unflagged fails this test.
  */
-describe('extraction eval (replay)', () => {
+describe('guardrails on seeded failures (replay)', () => {
   it('meets recall and lets no wrong item through silently', async () => {
     const summary = await runEval({
       repoRoot,
-      provider: new RecordedProvider('replay', path.join(repoRoot, 'fixtures'), 'claude-sonnet-5-5'),
+      // The seeded fixtures contain deliberate model mistakes, so this pins the guardrail behaviour
+      // regardless of what a real recording in fixtures/llm returns.
+      provider: new RecordedProvider('replay', path.join(repoRoot, 'fixtures', 'seeded'), 'claude-sonnet-5-5'),
       validation: { ocrLowConfidence: 85, modelLowConfidence: 0.7 },
     });
     expect(summary.totals.silentErrors).toBe(0);

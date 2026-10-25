@@ -14,7 +14,9 @@ Upload PDF ─► Ingest (text layer or denoise + OCR) ─► Extract (Claude, f
 
 ## Quick start
 
-Requirements: Node 20+, plus `poppler-utils` and `tesseract-ocr` for local runs (or just use Docker).
+Requirements: Node 20+. For uploading your own PDFs you also need `poppler-utils` and `tesseract-ocr`
+on PATH (or use WSL or Docker). Without them, the two files in `samples/` still work: the API falls
+back to stored page text and pre-rendered page images in `fixtures/pages`, and says so in the notes.
 
 ```bash
 npm install
@@ -32,8 +34,25 @@ docker compose up --build
 
 Then drop the two files from `samples/` onto the upload page.
 
+Handy scripts: `npm run reset` clears demo data, `npm run dev:api:seeded` runs the API on the
+hand-written failure fixtures. See `DEMO.md` for the demo talk track.
+
 No API key is needed: by default the API replays recorded model responses from `fixtures/llm`.
-To use Claude for real:
+
+**Record real responses with a Claude subscription (no API key).** With Claude Code installed and
+logged in, this runs the same prompt over the same page text through `claude -p` and saves the result
+as fixtures:
+
+```bash
+npm run record:cc                  # uses Sonnet; add -- --model opus to try another
+npm run eval                       # score the new recordings
+```
+
+The hand-written seeds are kept in `fixtures/seeded/llm` first. Replay them any time with
+`FIXTURES_DIR=fixtures/seeded` to show the guardrails catching bad output. Fixtures recorded this way
+are marked `"recordedVia": "claude-code"`. This path is for development and demos; production calls the API.
+
+To use the API instead:
 
 ```bash
 export ANTHROPIC_API_KEY=sk-ant-...
@@ -126,9 +145,11 @@ Current result: recall 78%, two wrong items, both caught, zero silent errors. Se
 Evals use snapshotted page text so they are identical on every machine. Use
 `npm run eval -- --live-ingest` to re-run OCR, or `--update-snapshots` to refresh the snapshots.
 
-**Be upfront about this:** the two fixtures in `fixtures/llm` were written by hand to exercise the
-guardrails (one hallucinated item, one schema failure, one bad guess on a garbled row). Re-record them
-with a real key (`LLM_MODE=record`) and re-run the eval before showing numbers as model performance.
+**Be upfront about this:** the fixtures in `fixtures/seeded/llm` were written by hand to exercise the
+guardrails (one hallucinated item, one schema failure, one bad guess on a garbled row). `npm test` pins
+the guardrails against those seeds. Until you re-record `fixtures/llm` (`npm run record:cc`, or
+`LLM_MODE=record` with an API key), it holds the same seeds, so don't present `npm run eval` numbers as
+model performance before recording.
 
 ## Known gaps and next steps
 

@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval": "tsc -p tsconfig.build.json && node dist/evals/run-eval.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "record:cc": "tsc -p tsconfig.build.json && node dist/evals/record-with-claude-code.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.65.0",

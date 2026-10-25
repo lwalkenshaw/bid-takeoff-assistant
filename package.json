@@ -15,9 +15,15 @@
     "dev:web": "npm run dev -w @bta/web",
     "test": "npm run build:shared && npm run test -w @bta/api && npm run test -w @bta/sage-mock",
     "eval": "npm run build:shared && npm run eval -w @bta/api",
-    "typecheck": "npm run build:shared && npm run typecheck -w @bta/api && npm run typecheck -w @bta/sage-mock && npm run typecheck -w @bta/web"
+    "typecheck": "npm run build:shared && npm run typecheck -w @bta/api && npm run typecheck -w @bta/sage-mock && npm run typecheck -w @bta/web",
+    "record:cc": "npm run build:shared && npm run record:cc -w @bta/api --",
+    "dev:api:seeded": "cross-env FIXTURES_DIR=fixtures/seeded npm run dev -w @bta/api",
+    "reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Demo data cleared')\""
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
   }
 }

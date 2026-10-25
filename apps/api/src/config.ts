@@ -7,6 +7,8 @@ export interface AppConfig {
   webOrigin: string;
   dataDir: string;
   fixturesDir: string;
+  /** Page text snapshots and pre-rendered page images, used when OCR tools are not installed. */
+  pagesDir: string;
   llmMode: LlmMode;
   anthropicApiKey: string | undefined;
   anthropicModel: string;
@@ -41,8 +43,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: num('PORT', 4000),
     webOrigin: env.WEB_ORIGIN ?? 'http://localhost:3000',
-    dataDir: path.resolve(env.DATA_DIR ?? path.join(REPO_ROOT, 'data')),
-    fixturesDir: path.resolve(env.FIXTURES_DIR ?? path.join(REPO_ROOT, 'fixtures')),
+    dataDir: path.resolve(REPO_ROOT, env.DATA_DIR ?? 'data'),
+    fixturesDir: path.resolve(REPO_ROOT, env.FIXTURES_DIR ?? 'fixtures'),
+    pagesDir: path.resolve(REPO_ROOT, env.PAGES_DIR ?? 'fixtures/pages'),
     llmMode,
     anthropicApiKey: env.ANTHROPIC_API_KEY,
     anthropicModel: env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-5',
