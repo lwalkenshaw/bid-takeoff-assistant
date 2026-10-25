@@ -5,11 +5,17 @@ takeoff and posts it to accounting. Built for the way a sheet metal contractor a
 an estimator stays in charge, every number is traced back to the page it came from, and nothing
 reaches the ledger without a human decision.
 
-```
-Upload PDF ─► Ingest (text layer or denoise + OCR) ─► Extract (Claude, forced JSON tool call)
-          ─► Validate (schema, grounding, quantity checks) ─► Estimator review ─► Post to accounting
-                                                                                  (idempotent, retried,
-                                                                                   confirmed by webhook)
+**New here, or not technical?** Read [How it works, in plain words](docs/HOW-IT-WORKS.md) first.
+
+```mermaid
+flowchart LR
+    U["Upload PDF"] --> I["Ingest:<br/>text layer, or<br/>denoise + OCR"]
+    I --> E["Extract:<br/>Claude, record_takeoff tool"]
+    E --> V["Validate:<br/>schema, quote on page,<br/>quantity and unit in quote"]
+    V --> R["Estimator review"]
+    R --> S["Post to accounting:<br/>idempotent, retried,<br/>confirmed by signed webhook"]
+    I --> Q["Spec search:<br/>passages + BM25"]
+    Q --> R
 ```
 
 ## Quick start
