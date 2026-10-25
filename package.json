@@ -18,12 +18,18 @@
     "typecheck": "npm run build:shared && npm run typecheck -w @bta/api && npm run typecheck -w @bta/sage-mock && npm run typecheck -w @bta/web",
     "record:cc": "npm run build:shared && npm run record:cc -w @bta/api --",
     "dev:api:seeded": "cross-env FIXTURES_DIR=fixtures/seeded npm run dev -w @bta/api",
+    "dev:all": "npm run build:shared && concurrently -k -n mock,api,web -c blue,green,magenta \"npm:dev:mock\" \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:all:seeded": "npm run build:shared && concurrently -k -n mock,api,web -c blue,green,magenta \"npm:dev:mock\" \"npm:dev:api:seeded\" \"npm:dev:web\"",
+    "verify": "npm run typecheck && npm run test && npm run eval",
+    "demo": "npm run reset && npm run dev:all",
+    "demo:seeded": "npm run reset && npm run dev:all:seeded",
     "reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Demo data cleared')\""
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "concurrently": "^10.0.6",
     "cross-env": "^7.0.3"
   }
 }

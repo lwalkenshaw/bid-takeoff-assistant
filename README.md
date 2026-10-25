@@ -20,13 +20,19 @@ back to stored page text and pre-rendered page images in `fixtures/pages`, and s
 
 ```bash
 npm install
-npm run build
+npm run dev:all      # builds shared, then starts mock (:4100), API (:4000) and web (:3000)
+```
+
+`dev:all` runs all three servers in one terminal with `[mock]`/`[api]`/`[web]` labels; Ctrl-C stops
+them all. To run them in separate terminals instead:
+
+```bash
 npm run dev:mock     # terminal 1: accounting mock on :4100
 npm run dev:api      # terminal 2: API on :4000
 npm run dev:web      # terminal 3: review UI on http://localhost:3000
 ```
 
-Or everything at once:
+Or everything in Docker:
 
 ```bash
 docker compose up --build
@@ -34,8 +40,13 @@ docker compose up --build
 
 Then drop the two files from `samples/` onto the upload page.
 
-Handy scripts: `npm run reset` clears demo data, `npm run dev:api:seeded` runs the API on the
-hand-written failure fixtures. See `DEMO.md` for the demo talk track.
+Handy scripts:
+
+- `npm run verify` runs the full pre-commit check: typecheck, tests and the eval, stopping on the first failure.
+- `npm run demo` clears demo data and starts all three servers (clean slate for a run).
+- `npm run dev:all:seeded` / `npm run demo:seeded` start the stack with the API replaying the hand-written
+  failure fixtures, for the guardrail demo.
+- `npm run reset` clears demo data; `npm run dev:api:seeded` runs just the API on the failure fixtures.
 
 No API key is needed: by default the API replays recorded model responses from `fixtures/llm`.
 
