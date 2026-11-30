@@ -43,6 +43,13 @@ export class DocumentsController {
     return this.documents.search(q, undefined, Number(limit) || 5);
   }
 
+  /** Answer a question across every document. Declared before ':id' for the same reason as search. */
+  @Post('ask')
+  @HttpCode(200)
+  askAll(@Body() body: { question?: string }) {
+    return this.documents.ask(body?.question);
+  }
+
   @Get(':id')
   get(@Param('id') id: string) {
     return this.documents.get(id);
@@ -51,6 +58,12 @@ export class DocumentsController {
   @Get(':id/search')
   search(@Param('id') id: string, @Query('q') q: string | undefined, @Query('limit') limit?: string) {
     return this.documents.search(q, id, Number(limit) || 5);
+  }
+
+  @Post(':id/ask')
+  @HttpCode(200)
+  ask(@Param('id') id: string, @Body() body: { question?: string }) {
+    return this.documents.ask(body?.question, id);
   }
 
   @Get(':id/pdf')

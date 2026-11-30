@@ -14,16 +14,19 @@ import {
   PROMPT_VERSION,
   type BidDocument,
   type PageText,
-  type SearchHit,
+  type SearchResult,
+  type SpecAnswer,
   type EstimatePayload,
   type TakeoffItem,
   type WebhookEvent,
 } from '@bta/shared';
 import { CONFIG, type AppConfig } from '../config';
 import { ToolMissingError, ingestPdf, renderPagePng } from '../ingestion/ingest';
-import { EXTRACTION_PROVIDER, type ExtractionProvider } from '../extraction/providers';
+import { EXTRACTION_PROVIDER, FixtureMissingError, type ExtractionProvider } from '../extraction/providers';
 import { validateExtraction } from '../extraction/validate';
-import { searchDocuments } from '../search/spec-search';
+import { answerQuestion } from '../answer/answer';
+import { ANSWER_PROVIDER, type AnswerProvider } from '../answer/providers';
+import { HYBRID_SEARCH, HybridSearch } from '../search/hybrid-search';
 import { DOCUMENT_STORE, DocumentStore } from '../store/document-store';
 import { SAGE_CLIENT, SageApiError, SageClient } from '../sync/sage-client';
 
@@ -52,6 +55,8 @@ export class DocumentsService {
     @Inject(DOCUMENT_STORE) private readonly store: DocumentStore,
     @Inject(EXTRACTION_PROVIDER) private readonly provider: ExtractionProvider,
     @Inject(SAGE_CLIENT) private readonly sage: SageClient,
+    @Inject(HYBRID_SEARCH) private readonly hybrid: HybridSearch,
+    @Inject(ANSWER_PROVIDER) private readonly answers: AnswerProvider,
   ) {}
 
   list(): BidDocument[] {
@@ -64,13 +69,40 @@ export class DocumentsService {
     return doc;
   }
 
-  /** Keyword search over page text: one document, or every document when no id is given. */
-  search(query: string | undefined, documentId?: string, limit = 5): SearchHit[] {
+  private searchable(documentId?: string): BidDocument[] {
+    return (documentId ? [this.get(documentId)] : this.list()).filter((d) => d.pages.length > 0);
+  }
+
+  private cleanQuery(query: string | undefined, what: string): string {
     const q = query?.trim() ?? '';
-    if (!q) throw new BadRequestException('Add a search query: ?q=...');
-    if (q.length > 200) throw new BadRequestException('Search query is too long (200 characters max)');
-    const docs = documentId ? [this.get(documentId)] : this.list();
-    return searchDocuments(docs, q, Math.min(Math.max(limit, 1), 20));
+    if (!q) throw new BadRequestException(`Add a ${what}`);
+    if (q.length > 200) throw new BadRequestException(`The ${what} is too long (200 characters max)`);
+    return q;
+  }
+
+  /**
+   * Hybrid search (keyword plus embeddings) over page text: one document, or every document when
+   * no id is given. Falls back to keyword only, with the reason, when embeddings are unavailable.
+   */
+  search(query: string | undefined, documentId?: string, limit = 5): Promise<SearchResult> {
+    const q = this.cleanQuery(query, 'search query: ?q=...');
+    return this.hybrid.search(this.searchable(documentId), q, Math.min(Math.max(limit, 1), 20));
+  }
+
+  /** Answers a question from the retrieved passages, with quotes that code has checked. */
+  async ask(question: string | undefined, documentId?: string): Promise<SpecAnswer> {
+    const q = this.cleanQuery(question, 'question');
+    const docs = this.searchable(documentId);
+    try {
+      return await answerQuestion(q, {
+        search: (text) => this.hybrid.search(docs, text, 5),
+        provider: this.answers,
+        scope: docs.map((d) => d.sha256.slice(0, 16)),
+      });
+    } catch (err) {
+      if (err instanceof FixtureMissingError) throw new ConflictException(err.message);
+      throw err;
+    }
   }
 
   pdfPath(id: string): string {
@@ -167,6 +199,9 @@ export class DocumentsService {
         doc.status = 'extracting';
         await this.store.save(doc);
       }
+      // Index for semantic search alongside extraction. Best effort: search re-checks before each
+      // query and falls back to keywords, so a failed embedding call never fails the document.
+      void this.hybrid.index(doc).catch((err) => this.log.warn(`${doc.id}: not indexed for semantic search: ${err.message}`));
       const started = Date.now();
       const response = await this.provider.extract({ documentSha256: doc.sha256, pages: doc.pages });
       const { items, rejected } = validateExtraction(

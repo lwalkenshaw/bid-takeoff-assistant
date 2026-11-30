@@ -1,0 +1,28 @@
+{
+  "key": "05e9e6edde214202.spec-answer@1.claude-sonnet-5-5",
+  "question": "Is the snow guard alternate in the base bid?",
+  "scope": [
+    "48c79e3e2e269c1b"
+  ],
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "spec-answer@1",
+  "recordedAt": "2026-11-30T20:28:13.792Z",
+  "passagesShown": [
+    "spec-07-41-13-roof-panels.pdf p3: ALT-2 07 72 53 Alternate No. 2: pad-style snow guards (NOT",
+    "spec-07-41-13-roof-panels.pdf p2: 2.4 ALTERNATES. Alternate No. 2: aluminum pad-style snow guards. Alternate No. 2",
+    "spec-07-41-13-roof-panels.pdf p1: 1.2 RELATED SECTIONS. Section 07 62 00 Sheet Metal Flashing and Trim. Section 07",
+    "spec-07-41-13-roof-panels.pdf p3: PART 3 - BID QUANTITY SCHEDULE",
+    "spec-07-41-13-roof-panels.pdf p1: NORTHBROOK ELEMENTARY SCHOOL ADDITION"
+  ],
+  "handWritten": true,
+  "response": {
+    "answered": true,
+    "answer": "No. Alternate No. 2, the pad-style snow guards, is not in the base bid and is priced separately.",
+    "citations": [
+      {
+        "passage": 2,
+        "quote": "Alternate No. 2 is NOT IN THE BASE BID and shall be priced separately."
+      }
+    ]
+  }
+}

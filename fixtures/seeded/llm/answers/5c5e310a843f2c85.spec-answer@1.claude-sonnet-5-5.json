@@ -1,0 +1,23 @@
+{
+  "key": "5c5e310a843f2c85.spec-answer@1.claude-sonnet-5-5",
+  "question": "Who is the wall panel manufacturer?",
+  "scope": [
+    "f4a3b1da3f1c5268"
+  ],
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "spec-answer@1",
+  "recordedAt": "2026-11-30T20:28:13.832Z",
+  "passagesShown": [
+    "scan-07-42-13-wall-panels.pdf p1: SECTION 07 42 13 - METAL WALL PANELS",
+    "scan-07-42-13-wall-panels.pdf p1: 2.1 INSULATED METAL WALL PANELS. 3 in. thick toamed-insulation-core panels with ",
+    "scan-07-42-13-wall-panels.pdf p1: Ww-1 07 42 13 Insulated metat wall panels. 3 in Galvanized steel 22 SMP Slate Bi",
+    "scan-07-42-13-wall-panels.pdf p1: 22 ACM RAINSCREEN. 4 mm aluminum composite material panels, route and return, fi",
+    "scan-07-42-13-wall-panels.pdf p1: 2.3 TRIM. Outside and inside corner trim, 24 gauge galvanized steel, finish to m"
+  ],
+  "handWritten": true,
+  "response": {
+    "answered": false,
+    "answer": "",
+    "citations": []
+  }
+}

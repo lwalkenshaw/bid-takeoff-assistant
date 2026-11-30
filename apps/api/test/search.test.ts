@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { PageText } from '@bta/shared';
 import { runSearchEval } from '../src/evals/search-eval';
 import { chunkDocument, prefixMatches, queryTerms, searchPassages } from '../src/search/spec-search';
+import { FakeEmbedder } from './helpers/fake-embedder';
 
 const pages: PageText[] = [
   {
@@ -111,9 +112,35 @@ describe('searchPassages', () => {
 });
 
 describe('search eval (golden questions)', () => {
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+
   it('finds the right passage for keyword questions', async () => {
-    const summary = await runSearchEval(path.resolve(__dirname, '..', '..', '..'));
+    const summary = await runSearchEval(repoRoot);
     expect(summary.keywordRecall).toBeGreaterThanOrEqual(summary.minRecall);
     expect(summary.passed).toBe(true);
+  });
+
+  it('measures the gap embeddings are there to close: keyword search misses every paraphrase', async () => {
+    const summary = await runSearchEval(repoRoot);
+    expect(summary.results.filter((r) => r.kind === 'paraphrase').length).toBeGreaterThanOrEqual(8);
+    expect(summary.paraphraseRecall).toBe(0);
+  });
+
+  it('without an embedder, reports hybrid as not measured instead of failing', async () => {
+    const summary = await runSearchEval(repoRoot, { embedder: null });
+    expect(summary.hybrid).toBeNull();
+    expect(summary.hybridSkipped).toBe('EMBEDDINGS_MODE=off');
+    expect(summary.passed).toBe(true);
+  });
+
+  it('with an embedder, scores hybrid too, and fusion does not cost keyword questions their rank', async () => {
+    // The fake embedder only knows a handful of synonyms, so this checks the wiring and that
+    // adding a vector list keeps exact matches on top. Real paraphrase recall needs the real model.
+    const summary = await runSearchEval(repoRoot, { embedder: new FakeEmbedder(256) });
+    expect(summary.hybrid).not.toBeNull();
+    expect(summary.hybrid!.model).toBe('fake-embed-1');
+    expect(summary.hybrid!.keywordRecall).toBeGreaterThanOrEqual(summary.minRecall);
+    expect(summary.hybrid!.paraphraseRecall).toBeGreaterThan(summary.paraphraseRecall);
+    expect(summary.results.every((r) => r.hybridTop.length > 0)).toBe(true);
   });
 });

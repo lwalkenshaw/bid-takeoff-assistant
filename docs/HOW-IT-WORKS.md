@@ -65,10 +65,20 @@ On the scanned sample, one row is unreadable. The quantity cell came out of OCR 
   page, but the number 400 isn't in it. Code blocks the item. The estimator looks at the page image,
   reads 460, and corrects it.
 
-## Searching a document
+## Searching a document, and asking it questions
 
 Each document has a search box. Type a question like "corner trim gauge" and it shows the passages
 most likely to answer it. Click one and the page opens with that passage highlighted.
+
+Search works two ways at once:
+
+- **By words.** "Gal" finds "Galvalume", and an OCR typo like "toamed" still finds "foamed".
+- **By meaning.** "How long is the guarantee?" finds the section that only says "warranty". This
+  uses an embedding model, which turns each passage into a list of numbers so that passages with a
+  similar meaning sit close together. Those numbers are stored in a database built for this.
+
+The two result lists are merged, so a passage found both ways comes first. If the meaning search is
+not available (no key, service down), you still get the word matches, and the screen says so.
 
 ```mermaid
 flowchart LR
@@ -79,13 +89,24 @@ flowchart LR
     R --> H["Click: the page opens<br/>with the passage highlighted"]
 ```
 
-It matches words, not meaning. "Gal" finds "Galvalume", and an OCR typo like "toamed" still finds
-"foamed". But "guarantee" won't find a section that only says "warranty". That limit is measured on
-purpose (see below), and it's the reason the next step would be meaning-based search.
+Press **Ask** instead of Search and the AI answers in a sentence, using only the passages that were
+found. This is what's called RAG (retrieval-augmented generation). It follows the same rule as line
+items: the AI must give an exact quote, and code checks it.
 
-This is the search half of what's called RAG (retrieval-augmented generation). The next step would
-be letting the AI answer the question from the passages found, with every quote checked by code,
-the same way line items are.
+```mermaid
+flowchart LR
+    Q["Estimator asks a question"] --> S["Search finds the best passages"]
+    S --> N{"Anything found?"}
+    N -- "No" --> X["'Not in this document'.<br/>The AI is not even asked"]
+    N -- "Yes" --> A["Claude answers from those passages only,<br/>with an exact quote as proof"]
+    A --> C{"Code checks:<br/>is the quote really in a passage?<br/>is every number in the quote?"}
+    C -- "Yes" --> OK["Answer shown, quote clickable"]
+    C -- "No" --> U["Shown as 'could not be verified',<br/>with the reason"]
+    A -- "Claude says the passages<br/>don't answer it" --> X
+```
+
+Saying "not in this document" is treated as a correct result, not a failure. Two of the test
+questions have no answer in the samples, to prove the tool declines instead of guessing.
 
 ## How we know it works
 
@@ -101,7 +122,12 @@ flowchart LR
 - **Extraction:** an answer key lists the items each sample document should produce. The most
   important number is wrong items that slipped through without being blocked. It must be zero, or
   the build fails. Some test answers contain deliberate mistakes, to prove the checks catch them.
-- **Search:** a set of questions with the page and text that must come back in the top 3.
+- **Search:** a set of questions with the page and text that must come back in the top 3. Some use
+  the document's own words. Others are reworded on purpose ("guarantee" for "warranty"): word search
+  finds none of those, which is the measured reason meaning search was added.
+- **Answers:** questions with the expected answer and the passage it must quote, plus questions the
+  documents can't answer. A wrong answer shown as verified must never happen, or the build fails.
+  Some test answers contain deliberate mistakes here too.
 - **Current results** on the two sample documents: every item the AI proposed was correct, two
   unreadable rows were skipped (correctly), and every search question that uses the document's
   wording found the right passage first.
@@ -117,4 +143,6 @@ checks work. Accuracy on real bids would be measured by running alongside real e
 - Add a line item by hand, for rows the AI rightly skipped.
 - Connect to the real Sage Intacct. It talks to a test server that behaves like an unreliable
   accounting system, with timeouts, rate limits and lost responses.
-- Search by meaning, or answer questions in sentences.
+- Answer questions that need several documents put together, or any arithmetic.
+- Search uploads by meaning without an embedding key. Out of the box, meaning search only replays
+  what was recorded for the two samples.

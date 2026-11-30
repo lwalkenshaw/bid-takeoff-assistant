@@ -1,4 +1,9 @@
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Logger, Module } from '@nestjs/common';
+import { Pool } from 'pg';
+import { ANSWER_PROVIDER, createAnswerProvider } from './answer/providers';
+import { EMBEDDER, createEmbedder, type Embedder } from './embeddings/embedder';
+import { HYBRID_SEARCH, HybridSearch } from './search/hybrid-search';
+import { InMemoryVectorStore, PgVectorStore, VECTOR_STORE, type VectorStore } from './search/vector-store';
 import { CONFIG, loadConfig, type AppConfig } from './config';
 import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
@@ -34,6 +39,31 @@ class HealthController {
       inject: [CONFIG],
       useFactory: (config: AppConfig) => new SageClient({ baseUrl: config.sageBaseUrl, apiKey: config.sageApiKey }),
     },
+    { provide: EMBEDDER, inject: [CONFIG], useFactory: (config: AppConfig) => createEmbedder(config) },
+    {
+      provide: VECTOR_STORE,
+      inject: [CONFIG],
+      useFactory: async (config: AppConfig): Promise<VectorStore> => {
+        if (!config.databaseUrl || config.embeddingsMode === 'off') return new InMemoryVectorStore();
+        const store = new PgVectorStore(new Pool({ connectionString: config.databaseUrl }), config.embeddingsDimensions);
+        await store.init();
+        return store;
+      },
+    },
+    {
+      provide: HYBRID_SEARCH,
+      inject: [CONFIG, EMBEDDER, VECTOR_STORE],
+      useFactory: (config: AppConfig, embedder: Embedder | null, store: VectorStore) => {
+        const log = new Logger('Search');
+        log.log(
+          embedder
+            ? `Hybrid search: ${embedder.name} ${embedder.model} (${embedder.dimensions}d), vectors in ${store.name}`
+            : 'Keyword search only (EMBEDDINGS_MODE=off)',
+        );
+        return new HybridSearch(embedder, store, { minSimilarity: config.vectorMinSimilarity, log: (m) => log.warn(m) });
+      },
+    },
+    { provide: ANSWER_PROVIDER, inject: [CONFIG], useFactory: (config: AppConfig) => createAnswerProvider(config) },
     DocumentsService,
   ],
 })

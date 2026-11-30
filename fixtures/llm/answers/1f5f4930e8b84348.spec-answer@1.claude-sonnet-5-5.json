@@ -1,0 +1,28 @@
+{
+  "key": "1f5f4930e8b84348.spec-answer@1.claude-sonnet-5-5",
+  "question": "How many LF of ridge cap?",
+  "scope": [
+    "48c79e3e2e269c1b"
+  ],
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "spec-answer@1",
+  "recordedAt": "2026-11-30T20:28:13.800Z",
+  "passagesShown": [
+    "spec-07-41-13-roof-panels.pdf p3: R-2 07 41 13 Panel ridge cap Galvalume steel 24 PVDF Zinc Gray 310 LF",
+    "spec-07-41-13-roof-panels.pdf p2: 2.3 ACCESSORIES. Ridge caps and eave trim to match roof panel material, gauge an",
+    "spec-07-41-13-roof-panels.pdf p1: 1.1 SUMMARY. This Section includes factory-formed standing seam metal roof panel",
+    "spec-07-41-13-roof-panels.pdf p3: F-1 07 62 00 Parapet counterflashing, 16 oz Copper - Natural 420 LF",
+    "spec-07-41-13-roof-panels.pdf p3: R-3 07 41 13 Eave trim with continuous cleat Galvalume steel 24 PVDF Zinc Gray 6"
+  ],
+  "handWritten": true,
+  "response": {
+    "answered": true,
+    "answer": "The schedule lists 310 LF of panel ridge cap.",
+    "citations": [
+      {
+        "passage": 1,
+        "quote": "R-2 07 41 13 Panel ridge cap Galvalume steel 24 PVDF Zinc Gray 310 LF"
+      }
+    ]
+  }
+}

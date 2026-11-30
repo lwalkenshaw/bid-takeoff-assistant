@@ -1,4 +1,20 @@
 services:
+  # Postgres with the pgvector extension: stores one embedding per passage for semantic search.
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: bta
+      POSTGRES_PASSWORD: bta-dev-password
+      POSTGRES_DB: bta
+    ports: ["5432:5432"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bta -d bta"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   api:
     build: .
     command: node apps/api/dist/main.js
@@ -7,6 +23,15 @@ services:
       LLM_MODE: ${LLM_MODE:-replay}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      # replay = recorded vectors only (no key). live = embed uploads and questions on demand.
+      EMBEDDINGS_MODE: ${EMBEDDINGS_MODE:-replay}
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-voyage}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
+      EMBEDDINGS_DIMENSIONS: ${EMBEDDINGS_DIMENSIONS:-512}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      VECTOR_MIN_SIMILARITY: ${VECTOR_MIN_SIMILARITY:-0}
+      DATABASE_URL: postgres://bta:bta-dev-password@db:5432/bta
       DATA_DIR: /data
       SAGE_BASE_URL: http://sage-mock:4100
       SAGE_API_KEY: dev-sage-key
@@ -16,7 +41,11 @@ services:
       - api-data:/data
       # Mounted so LLM_MODE=record writes new fixtures back into the repo.
       - ./fixtures:/app/fixtures
-    depends_on: [sage-mock]
+    depends_on:
+      sage-mock:
+        condition: service_started
+      db:
+        condition: service_healthy
 
   sage-mock:
     build: .
@@ -39,3 +68,4 @@ services:
 
 volumes:
   api-data:
+  db-data:
