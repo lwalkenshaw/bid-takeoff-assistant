@@ -7,8 +7,8 @@
  * ("galv" for "galvanized").
  *
  * Known limit, measured by the search eval: it matches words, not meaning, so a paraphrase
- * ("guarantee" for "warranty") is missed. In production this would sit in Postgres (full-text
- * search plus pgvector embeddings) behind the same function signature.
+ * ("guarantee" for "warranty") is missed. hybrid-search.ts covers that by merging this ranking
+ * with embedding search; this file stays the keyword half and the fallback when embeddings are off.
  */
 import type { PageText, SearchHit } from '@bta/shared';
 import { tokenMatches, tokens } from '../extraction/grounding';
@@ -133,8 +133,14 @@ function termFrequency(term: string, passageTokens: string[]): number {
   return tf;
 }
 
-/** Ranks passages with BM25 (k1 1.2, b 0.75). Returns at most `limit` hits that match at least one word. */
-export function searchPassages(passages: Passage[], query: string, limit = 5): SearchHit[] {
+export interface RankedPassage {
+  /** Position of the passage in the list that was searched. */
+  index: number;
+  hit: SearchHit;
+}
+
+/** Ranks passages with BM25 (k1 1.2, b 0.75). Returns at most `limit` passages that match at least one word. */
+export function rankPassages(passages: Passage[], query: string, limit = 5): RankedPassage[] {
   const terms = queryTerms(query);
   if (!terms.length || !passages.length) return [];
 
@@ -149,7 +155,7 @@ export function searchPassages(passages: Passage[], query: string, limit = 5): S
   const k1 = 1.2;
   const b = 0.75;
   return passages
-    .map((p, i) => {
+    .map((p, i): RankedPassage => {
       const lengthNorm = 1 - b + (b * docTokens[i].length) / avgLength;
       let score = 0;
       const matched: string[] = [];
@@ -169,11 +175,15 @@ export function searchPassages(passages: Passage[], query: string, limit = 5): S
         score: Math.round(score * 1000) / 1000,
         matched,
       };
-      return hit;
+      return { index: i, hit };
     })
-    .filter((h) => h.score > 0)
-    .sort((x, y) => y.score - x.score)
+    .filter((r) => r.hit.score > 0)
+    .sort((x, y) => y.hit.score - x.hit.score)
     .slice(0, limit);
+}
+
+export function searchPassages(passages: Passage[], query: string, limit = 5): SearchHit[] {
+  return rankPassages(passages, query, limit).map((r) => r.hit);
 }
 
 export function searchDocuments(docs: SearchableDocument[], query: string, limit = 5): SearchHit[] {

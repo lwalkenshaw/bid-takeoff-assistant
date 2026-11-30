@@ -12,7 +12,9 @@
     "eval": "tsc -p tsconfig.build.json && node dist/evals/run-eval.js",
     "eval:search": "tsc -p tsconfig.build.json && node dist/evals/run-search-eval.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "record:cc": "tsc -p tsconfig.build.json && node dist/evals/record-with-claude-code.js"
+    "record:cc": "tsc -p tsconfig.build.json && node dist/evals/record-with-claude-code.js",
+    "eval:answers": "tsc -p tsconfig.build.json && node dist/evals/run-answer-eval.js",
+    "record:embeddings": "tsc -p tsconfig.build.json && node dist/evals/record-embeddings.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.65.0",
@@ -20,15 +22,19 @@
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.34.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "^0.1.1",
     "@types/express": "^5.0.0",
     "@types/multer": "^2.0.0",
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "tsc-watch": "^7.1.0",
     "typescript": "^5.6.0",
     "vitest": "^3.2.0"

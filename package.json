@@ -21,10 +21,12 @@
     "dev:api:seeded": "cross-env FIXTURES_DIR=fixtures/seeded npm run dev -w @bta/api",
     "dev:all": "npm run build:shared && concurrently -k -n mock,api,web -c blue,green,magenta \"npm:dev:mock\" \"npm:dev:api\" \"npm:dev:web\"",
     "dev:all:seeded": "npm run build:shared && concurrently -k -n mock,api,web -c blue,green,magenta \"npm:dev:mock\" \"npm:dev:api:seeded\" \"npm:dev:web\"",
-    "verify": "npm run typecheck && npm run test && npm run eval && npm run eval:search",
+    "verify": "npm run typecheck && npm run test && npm run eval && npm run eval:search && npm run eval:answers",
     "demo": "npm run reset && npm run dev:all",
     "demo:seeded": "npm run reset && npm run dev:all:seeded",
-    "reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Demo data cleared')\""
+    "reset": "node -e \"require('fs').rmSync('data',{recursive:true,force:true});console.log('Demo data cleared')\"",
+    "eval:answers": "npm run build:shared && npm run eval:answers -w @bta/api",
+    "record:embeddings": "npm run build:shared && npm run record:embeddings -w @bta/api --"
   },
   "engines": {
     "node": ">=20"

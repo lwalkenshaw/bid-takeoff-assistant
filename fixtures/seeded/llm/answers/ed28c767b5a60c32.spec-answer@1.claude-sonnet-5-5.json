@@ -1,0 +1,29 @@
+{
+  "key": "ed28c767b5a60c32.spec-answer@1.claude-sonnet-5-5",
+  "question": "What gauge are the standing seam roof panels?",
+  "scope": [
+    "48c79e3e2e269c1b"
+  ],
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "spec-answer@1",
+  "recordedAt": "2026-11-30T20:28:13.811Z",
+  "passagesShown": [
+    "spec-07-41-13-roof-panels.pdf p2: 2.1 STANDING SEAM ROOF PANELS. 24 gauge Galvalume coated steel, 16 in. wide pane",
+    "spec-07-41-13-roof-panels.pdf p3: R-1 07 41 13 Standing seam roof panels, 2 in. seam Galvalume steel 24 PVDF Zinc ",
+    "spec-07-41-13-roof-panels.pdf p1: 1.1 SUMMARY. This Section includes factory-formed standing seam metal roof panel",
+    "spec-07-41-13-roof-panels.pdf p2: 2.3 ACCESSORIES. Ridge caps and eave trim to match roof panel material, gauge an",
+    "spec-07-41-13-roof-panels.pdf p1: SECTION 07 41 13 - METAL ROOF PANELS"
+  ],
+  "handWritten": true,
+  "seededMistake": true,
+  "response": {
+    "answered": true,
+    "answer": "The standing seam roof panels are 22 gauge Galvalume coated steel.",
+    "citations": [
+      {
+        "passage": 1,
+        "quote": "22 gauge Galvalume coated steel"
+      }
+    ]
+  }
+}

@@ -11,11 +11,12 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { REPO_ROOT_DIR, loadConfig } from '../config';
+import { REPO_ROOT_DIR, loadConfig, loadEnvFile } from '../config';
 import { createProvider } from '../extraction/providers';
 import { runEval, toMarkdown } from './eval-lib';
 
 async function main() {
+  loadEnvFile();
   const args = new Set(process.argv.slice(2));
   const config = loadConfig();
   const summary = await runEval({

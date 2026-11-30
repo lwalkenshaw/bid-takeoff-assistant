@@ -1,0 +1,15 @@
+{
+  "notes": "Questions asked of one document at a time, the way the review screen asks them. An answerable case passes when the status is 'answered', the answer contains every string in answerIncludes, and a verified quote sits on an expected page and contains the expected text. An unanswerable case passes when the status is 'not_in_documents'. Cases marked requires: hybrid use wording the document does not, so keyword retrieval cannot find the passage; they are skipped until embeddings are recorded.",
+  "minCorrect": 0.8,
+  "maxWrongAnswers": 0,
+  "cases": [
+    { "question": "How long is the finish warranty?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["20"], "cite": [{ "page": 1, "text": "20 year finish warranty" }] } },
+    { "question": "What gauge are the standing seam roof panels?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["24"], "cite": [{ "page": 2, "text": "24 gauge Galvalume" }, { "page": 3, "text": "Standing seam roof panels" }] } },
+    { "question": "Is the snow guard alternate in the base bid?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["not"], "cite": [{ "page": 2, "text": "NOT IN THE BASE BID" }, { "page": 3, "text": "IN BASE BID" }] } },
+    { "question": "How many LF of ridge cap?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["310"], "cite": [{ "page": 3, "text": "Panel ridge cap" }] } },
+    { "question": "How thick are the insulated wall panels?", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["3"], "cite": [{ "page": 1, "text": "3 in. thick" }] } },
+    { "question": "How long is the guarantee?", "requires": "hybrid", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "answered", "answerIncludes": ["20"], "cite": [{ "page": 1, "text": "20 year finish warranty" }] } },
+    { "question": "What is the fire rating of the roof panels?", "file": "samples/spec-07-41-13-roof-panels.pdf", "expect": { "status": "not_in_documents" } },
+    { "question": "Who is the wall panel manufacturer?", "file": "samples/scan-07-42-13-wall-panels.pdf", "expect": { "status": "not_in_documents" } }
+  ]
+}

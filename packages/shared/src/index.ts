@@ -174,6 +174,16 @@ export type WebhookEvent = z.infer<typeof WebhookEventSchema>;
 
 export const WEBHOOK_SIGNATURE_HEADER = 'x-sage-signature';
 
+/** How a passage was found. Present on hybrid results so the UI and evals can show why it ranked. */
+export interface RetrievalTrace {
+  /** 1-based rank in the keyword (BM25) list, or null if no query word matched. */
+  keywordRank: number | null;
+  /** 1-based rank in the vector (embedding) list, or null if it was not among the nearest passages. */
+  vectorRank: number | null;
+  /** Cosine similarity between the question and the passage, when the vector list returned it. */
+  similarity: number | null;
+}
+
 /** A passage of a bid document returned by spec search: where it is, and why it matched. */
 export interface SearchHit {
   documentId: string;
@@ -184,7 +194,71 @@ export interface SearchHit {
   heading: string;
   /** Exact text from the page, so the UI can highlight it in the source pane. */
   text: string;
+  /** BM25 score for keyword results, reciprocal rank fusion score for hybrid results. */
   score: number;
   /** Query words that were found in the passage (after fuzzy OCR matching). */
   matched: string[];
+  retrieval?: RetrievalTrace;
+}
+
+export type SearchMode = 'keyword' | 'hybrid';
+
+export interface SearchResult {
+  mode: SearchMode;
+  /** Why semantic search was not used, when mode is "keyword" and embeddings were expected. */
+  fallbackReason: string | null;
+  hits: SearchHit[];
+}
+
+/* ---------- Question answering over retrieved passages (RAG) ---------- */
+
+/** Bumped whenever the answer prompt or its tool schema changes; part of the fixture key. */
+export const ANSWER_PROMPT_VERSION = 'spec-answer@1';
+
+export const AnswerCitationSchema = z.object({
+  /** Number of the passage as given in the prompt (1-based). */
+  passage: z.number().int().min(1),
+  /** Verbatim text copied from that passage that supports the answer. */
+  quote: z.string().min(3).max(400),
+});
+
+/** What the model is asked to return. Code decides whether to trust it. */
+export const AnswerResponseSchema = z.object({
+  answered: z.boolean().describe('False when the passages do not contain the answer'),
+  answer: z.string().max(600).describe('Short answer in plain words; empty when answered is false'),
+  citations: z.array(AnswerCitationSchema).max(5),
+});
+export type AnswerResponse = z.infer<typeof AnswerResponseSchema>;
+
+export interface VerifiedCitation {
+  documentId: string;
+  filename: string;
+  page: number;
+  section: string | null;
+  heading: string;
+  quote: string;
+  /** True when code found the quote in a retrieved passage. */
+  verified: boolean;
+}
+
+/**
+ * answered: the model answered and code found its quotes in the retrieved passages.
+ * not_in_documents: nothing relevant was retrieved, or the model said the passages do not answer it.
+ * unverified: the model answered, but a quote or a number could not be traced to a passage.
+ */
+export type AnswerStatus = 'answered' | 'not_in_documents' | 'unverified';
+
+export interface SpecAnswer {
+  question: string;
+  status: AnswerStatus;
+  answer: string | null;
+  citations: VerifiedCitation[];
+  /** Reasons the answer is unverified, in plain words. Empty otherwise. */
+  problems: string[];
+  /** The passages the model was shown. */
+  hits: SearchHit[];
+  searchMode: SearchMode;
+  provider: string;
+  model: string;
+  promptVersion: string;
 }

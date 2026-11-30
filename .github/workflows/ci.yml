@@ -1,5 +1,6 @@
-# Runs on every push and pull request. Replay mode only: no API key, no network calls to Claude,
-# so the result is deterministic and free. Installs poppler and tesseract so the ingest tests,
+# Runs on every push and pull request. Replay mode only: no API key, no network calls to Claude or
+# to the embedding provider, so the result is deterministic and free. The pgvector SQL is tested
+# against an in-process Postgres, so no database service is needed here either. Installs poppler and tesseract so the ingest tests,
 # which skip on machines without them, run here against the real binaries.
 name: CI
 
@@ -31,8 +32,9 @@ jobs:
 
       - run: npm ci
 
-      # typecheck + tests + golden-set eval; fails on any type error, failing test,
-      # recall below the threshold, or a wrong item that slips through unflagged.
+      # typecheck + tests + extraction, search and answer evals; fails on any type error, failing
+      # test, recall below a threshold, a wrong item that slips through unflagged, or a wrong
+      # answer returned as verified.
       - run: npm run verify
 
       - name: Upload eval report
@@ -40,5 +42,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: eval-report
-          path: evals/report.md
+          path: |
+            evals/report.md
+            evals/search-report.md
+            evals/answers-report.md
           if-no-files-found: ignore

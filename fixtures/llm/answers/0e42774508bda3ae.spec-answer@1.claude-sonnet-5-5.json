@@ -1,0 +1,28 @@
+{
+  "key": "0e42774508bda3ae.spec-answer@1.claude-sonnet-5-5",
+  "question": "How long is the finish warranty?",
+  "scope": [
+    "48c79e3e2e269c1b"
+  ],
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "spec-answer@1",
+  "recordedAt": "2026-11-30T20:28:13.777Z",
+  "passagesShown": [
+    "spec-07-41-13-roof-panels.pdf p1: 1.4 WARRANTY. Manufacturer's 20 year finish warranty and installer's 2 year work",
+    "spec-07-41-13-roof-panels.pdf p1: 1.3 SUBMITTALS. Submit shop drawings showing panel layout, seam details and fast",
+    "spec-07-41-13-roof-panels.pdf p3: Item Section Description Material Gauge Finish Qty Unit",
+    "spec-07-41-13-roof-panels.pdf p2: 2.2 FLASHING. Counterflashing at parapets shall be 16 oz cold-rolled copper, nat",
+    "spec-07-41-13-roof-panels.pdf p2: 2.3 ACCESSORIES. Ridge caps and eave trim to match roof panel material, gauge an"
+  ],
+  "handWritten": true,
+  "response": {
+    "answered": true,
+    "answer": "The manufacturer's finish warranty is 20 years.",
+    "citations": [
+      {
+        "passage": 1,
+        "quote": "Manufacturer's 20 year finish warranty"
+      }
+    ]
+  }
+}

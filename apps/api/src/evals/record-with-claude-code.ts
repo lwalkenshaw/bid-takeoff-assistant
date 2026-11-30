@@ -1,5 +1,5 @@
 /**
- * Records extraction fixtures using Claude Code's headless mode (`claude -p`) instead of the API.
+ * Records extraction and answer fixtures using Claude Code's headless mode (`claude -p`) instead of the API.
  *
  * Why: lets you record real Claude responses with a Claude subscription and no API key. It sends
  * the same system prompt and the same page text as AnthropicProvider, so replay, the eval and the
@@ -14,20 +14,38 @@
  *  - This is for personal development and demos. A production deployment should call the API.
  *
  * Usage (from the repo root, with Claude Code installed and logged in):
- *   npm run record:cc                # all golden documents
+ *   npm run record:cc                      # extraction for all golden documents, then the answer eval questions
+ *   npm run record:cc -- --only answers    # or --only extraction
  *   npm run record:cc -- --model opus
- *   npm run record:cc -- --dry-run   # print the prompt sizes, don't call Claude
+ *   npm run record:cc -- --dry-run         # print the prompt sizes, don't call Claude
+ *
+ * Answers are recorded against whatever retrieval the evals will use: hybrid if embeddings have
+ * been recorded (`npm run record:embeddings` first), keyword otherwise.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
-import { ExtractionResponseSchema, ExtractedItemSchema, PROMPT_VERSION, type ExtractionResponse } from '@bta/shared';
-import { REPO_ROOT_DIR, loadConfig } from '../config';
+import {
+  AnswerResponseSchema,
+  ExtractionResponseSchema,
+  ExtractedItemSchema,
+  PROMPT_VERSION,
+  type AnswerResponse,
+  type ExtractionResponse,
+} from '@bta/shared';
+import { REPO_ROOT_DIR, loadConfig, loadEnvFile } from '../config';
+import { ANSWER_SYSTEM_PROMPT, buildAnswerMessage } from '../answer/prompt';
+import { RecordedAnswerProvider, writeAnswerFixture } from '../answer/providers';
+import { createEmbedder } from '../embeddings/embedder';
 import { RecordedProvider } from '../extraction/providers';
 import { SYSTEM_PROMPT, buildUserMessage } from '../extraction/prompt';
+import { HybridSearch } from '../search/hybrid-search';
+import { InMemoryVectorStore } from '../search/vector-store';
+import { loadAnswerGolden } from './answer-eval';
 import { loadGolden, loadPages, sha256File } from './eval-lib';
+import { evalEmbedder, loadEvalDocuments } from './search-eval';
 
 const OutputSchema = z.object({ items: z.array(ExtractedItemSchema), notes: z.array(z.string()) });
 
@@ -36,6 +54,17 @@ function systemPromptForCli(): string {
   // Same rules as the API prompt; only the output instruction differs (JSON text instead of a tool call).
   return SYSTEM_PROMPT.replace(
     'Record the result with the record_takeoff tool.',
+    'Respond with ONLY a JSON object matching this JSON Schema. No prose, no markdown fences.\n\n' + schema,
+  );
+}
+
+/** Same rules as the API answer prompt; only the output instruction differs (JSON text instead of a tool call). */
+export function answerSystemPromptForCli(): string {
+  const schema = JSON.stringify(z.toJSONSchema(AnswerResponseSchema), null, 2);
+  const toolLine = 'Record the result with the record_answer tool.';
+  if (!ANSWER_SYSTEM_PROMPT.includes(toolLine)) throw new Error('Answer prompt no longer ends with the tool instruction');
+  return ANSWER_SYSTEM_PROMPT.replace(
+    toolLine,
     'Respond with ONLY a JSON object matching this JSON Schema. No prose, no markdown fences.\n\n' + schema,
   );
 }
@@ -103,74 +132,142 @@ function runClaude(args: string[], stdin: string): Promise<string> {
   });
 }
 
+interface RunOptions {
+  cliModel: string;
+  dryRun: boolean;
+  /** Fixtures are keyed by the configured model so the API replays them without extra config. */
+  fixtureModel: string;
+  tmp: string;
+}
+
+function cliArgs(cliModel: string, promptFile: string): string[] {
+  return [
+    '-p',
+    '--output-format', 'json',
+    '--model', cliModel,
+    '--system-prompt-file', promptFile,
+    // No tools: this is pure reading, it must not touch files or run commands.
+    '--tools', process.platform === 'win32' ? '""' : '',
+  ];
+}
+
+async function recordExtraction(o: RunOptions): Promise<void> {
+  const promptFile = path.join(o.tmp, 'extract-system-prompt.txt');
+  await fs.writeFile(promptFile, systemPromptForCli());
+
+  const cases = await loadGolden(path.join(REPO_ROOT_DIR, 'evals', 'golden'));
+  for (const c of cases) {
+    const pdf = path.join(REPO_ROOT_DIR, c.file);
+    const sha = await sha256File(pdf);
+    const pages = await loadPages(pdf, sha, path.join(REPO_ROOT_DIR, 'fixtures', 'pages'), {
+      liveIngest: false,
+      updateSnapshots: false,
+    });
+    const userMessage = buildUserMessage(pages);
+    console.log(`\n${c.name}: ${pages.length} page(s), ${userMessage.length} chars`);
+    if (o.dryRun) continue;
+
+    const started = Date.now();
+    const cli = parseCliOutput(await runClaude(cliArgs(o.cliModel, promptFile), userMessage));
+    const response: ExtractionResponse = ExtractionResponseSchema.parse(parseModelJson(cli.text));
+
+    const file = path.join(REPO_ROOT_DIR, 'fixtures', 'llm', `${RecordedProvider.fixtureKey(sha, o.fixtureModel)}.json`);
+    await keepSeededCopy(file);
+    await fs.writeFile(
+      file,
+      JSON.stringify(
+        {
+          key: RecordedProvider.fixtureKey(sha, o.fixtureModel),
+          documentSha256: sha,
+          model: o.fixtureModel,
+          promptVersion: PROMPT_VERSION,
+          recordedAt: new Date().toISOString(),
+          handWritten: false,
+          recordedVia: 'claude-code',
+          cliModel: cli.model ?? o.cliModel,
+          durationMs: Date.now() - started,
+          costUsdReported: cli.costUsd,
+          response,
+        },
+        null,
+        2,
+      ),
+    );
+    console.log(`  ${response.items.length} item(s) recorded with ${cli.model ?? o.cliModel} -> ${path.relative(REPO_ROOT_DIR, file)}`);
+  }
+}
+
+/**
+ * Records an answer for every question in evals/answers/questions.json. Retrieval runs first,
+ * exactly as the answer eval runs it, so the model is shown the passages the eval will show it.
+ */
+async function recordAnswers(o: RunOptions): Promise<void> {
+  const promptFile = path.join(o.tmp, 'answer-system-prompt.txt');
+  await fs.writeFile(promptFile, answerSystemPromptForCli());
+
+  const golden = await loadAnswerGolden(REPO_ROOT_DIR);
+  const docs = await loadEvalDocuments(REPO_ROOT_DIR, golden.cases.map((c) => c.file));
+  const config = loadConfig({ ...process.env, LLM_MODE: 'replay' });
+  const { embedder, skipped } = await evalEmbedder(createEmbedder(config));
+  const search = new HybridSearch(embedder, new InMemoryVectorStore());
+  console.log(`\nAnswers: retrieval is ${embedder ? `hybrid (${embedder.model})` : `keyword only (${skipped})`}`);
+
+  for (const c of golden.cases) {
+    if (c.requires === 'hybrid' && !embedder) {
+      console.log(`  skipped, needs embeddings: ${c.question}`);
+      continue;
+    }
+    const doc = docs.find((d) => d.id === c.file)!;
+    const scope = [doc.sha256.slice(0, 16)];
+    const { hits } = await search.search([doc], c.question, 5);
+    if (!hits.length) {
+      console.log(`  nothing retrieved, no model call needed: ${c.question}`);
+      continue;
+    }
+    const userMessage = buildAnswerMessage(c.question, hits);
+    console.log(`  ${c.question} (${hits.length} passage(s), ${userMessage.length} chars)`);
+    if (o.dryRun) continue;
+
+    const started = Date.now();
+    const cli = parseCliOutput(await runClaude(cliArgs(o.cliModel, promptFile), userMessage));
+    const response: AnswerResponse = AnswerResponseSchema.parse(parseModelJson(cli.text));
+    const file = RecordedAnswerProvider.fixturePath(path.join(REPO_ROOT_DIR, 'fixtures'), c.question, scope, o.fixtureModel);
+    await writeAnswerFixture(file, { question: c.question, scope, hits }, o.fixtureModel, response, {
+      handWritten: false,
+      recordedVia: 'claude-code',
+      cliModel: cli.model ?? o.cliModel,
+      retrieval: embedder ? `hybrid:${embedder.model}` : 'keyword',
+      durationMs: Date.now() - started,
+      costUsdReported: cli.costUsd,
+    });
+    console.log(`    ${response.answered ? 'answered' : 'not in documents'} -> ${path.relative(REPO_ROOT_DIR, file)}`);
+  }
+}
+
 async function main() {
+  loadEnvFile();
   const argv = process.argv.slice(2);
   const flag = (name: string) => {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : undefined;
   };
-  const cliModel = flag('--model') ?? 'sonnet';
+  const only = flag('--only');
+  if (only && only !== 'extraction' && only !== 'answers') throw new Error('--only must be extraction or answers');
   const dryRun = argv.includes('--dry-run');
-  // Fixtures are keyed by the configured model so the API replays them without extra config.
-  const fixtureModel = loadConfig({ ...process.env, LLM_MODE: 'replay' }).anthropicModel;
-
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bta-cc-'));
-  const promptFile = path.join(tmp, 'system-prompt.txt');
-  await fs.writeFile(promptFile, systemPromptForCli());
-
-  const cases = await loadGolden(path.join(REPO_ROOT_DIR, 'evals', 'golden'));
+  const options: RunOptions = {
+    cliModel: flag('--model') ?? 'sonnet',
+    dryRun,
+    fixtureModel: loadConfig({ ...process.env, LLM_MODE: 'replay' }).anthropicModel,
+    tmp,
+  };
   try {
-    for (const c of cases) {
-      const pdf = path.join(REPO_ROOT_DIR, c.file);
-      const sha = await sha256File(pdf);
-      const pages = await loadPages(pdf, sha, path.join(REPO_ROOT_DIR, 'fixtures', 'pages'), {
-        liveIngest: false,
-        updateSnapshots: false,
-      });
-      const userMessage = buildUserMessage(pages);
-      console.log(`\n${c.name}: ${pages.length} page(s), ${userMessage.length} chars`);
-      if (dryRun) continue;
-
-      const args = [
-        '-p',
-        '--output-format', 'json',
-        '--model', cliModel,
-        '--system-prompt-file', promptFile,
-        // No tools: this is pure reading, it must not touch files or run commands.
-        '--tools', process.platform === 'win32' ? '""' : '',
-      ];
-      const started = Date.now();
-      const cli = parseCliOutput(await runClaude(args, userMessage));
-      const response: ExtractionResponse = ExtractionResponseSchema.parse(parseModelJson(cli.text));
-
-      const file = path.join(REPO_ROOT_DIR, 'fixtures', 'llm', `${RecordedProvider.fixtureKey(sha, fixtureModel)}.json`);
-      await keepSeededCopy(file);
-      await fs.writeFile(
-        file,
-        JSON.stringify(
-          {
-            key: RecordedProvider.fixtureKey(sha, fixtureModel),
-            documentSha256: sha,
-            model: fixtureModel,
-            promptVersion: PROMPT_VERSION,
-            recordedAt: new Date().toISOString(),
-            handWritten: false,
-            recordedVia: 'claude-code',
-            cliModel: cli.model ?? cliModel,
-            durationMs: Date.now() - started,
-            costUsdReported: cli.costUsd,
-            response,
-          },
-          null,
-          2,
-        ),
-      );
-      console.log(`  ${response.items.length} item(s) recorded with ${cli.model ?? cliModel} -> ${path.relative(REPO_ROOT_DIR, file)}`);
-    }
+    if (only !== 'answers') await recordExtraction(options);
+    if (only !== 'extraction') await recordAnswers(options);
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
-  if (!dryRun) console.log('\nDone. Run `npm run eval` to score the new fixtures.');
+  if (!dryRun) console.log('\nDone. Run `npm run eval` and `npm run eval:answers` to score the new fixtures.');
 }
 
 if (require.main === module) {

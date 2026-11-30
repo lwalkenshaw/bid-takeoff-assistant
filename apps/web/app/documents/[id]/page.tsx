@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import type { BidDocument, SearchHit, TakeoffItem } from '@bta/shared';
+import type { BidDocument, TakeoffItem } from '@bta/shared';
 import { ItemEditor } from '@/components/ItemEditor';
 import { SourceViewer } from '@/components/SourceViewer';
-import { SpecSearch } from '@/components/SpecSearch';
+import { SpecSearch, type SourceTarget } from '@/components/SpecSearch';
 import { api, BUSY_STATUSES } from '@/lib/api';
 
 function FlagChips({ item }: { item: TakeoffItem }) {
@@ -27,7 +27,7 @@ export default function ReviewPage() {
   const [doc, setDoc] = useState<BidDocument | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [searchHit, setSearchHit] = useState<SearchHit | null>(null);
+  const [searchHit, setSearchHit] = useState<SourceTarget | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -76,7 +76,7 @@ export default function ReviewPage() {
     setSearchHit(null);
     setPage(item.source.page);
   };
-  const openHit = (hit: SearchHit) => {
+  const openHit = (hit: SourceTarget) => {
     setSearchHit(hit);
     setPage(hit.page);
   };
